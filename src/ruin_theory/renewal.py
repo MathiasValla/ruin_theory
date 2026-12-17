@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
-import operator
 
 import numpy as np
 from numpy.typing import ArrayLike
 
+from ._numeric import _nonnegative_array, _nonnegative_int, _positive_float
 from .distributions import ClaimDistribution
 from .formulas import integrated_tail_survival
 from .models import CramerLundbergProcess
@@ -26,24 +26,6 @@ class PanjerRuinResult:
     rho: float
     step: float
     convention: str
-
-
-def _positive_step(step: float) -> float:
-    value = float(step)
-    if not np.isfinite(value) or value <= 0.0:
-        raise ValueError("step must be finite and positive")
-    return value
-
-
-def _surplus_array(surplus: ArrayLike) -> np.ndarray:
-    values = np.asarray(surplus, dtype=float)
-    if np.any(np.isnan(values)):
-        raise ValueError("surplus values must not contain NaN")
-    if np.any(~np.isfinite(values)):
-        raise ValueError("surplus values must be finite")
-    if np.any(values < 0.0):
-        raise ValueError("surplus values must be non-negative")
-    return values
 
 
 def _rho_value(
@@ -79,16 +61,6 @@ def _severity_pmf(values: ArrayLike) -> np.ndarray:
     return pmf.copy()
 
 
-def _nonnegative_index(value: int, name: str) -> int:
-    try:
-        result = operator.index(value)
-    except TypeError as exc:
-        raise TypeError(f"{name} must be an integer") from exc
-    if result < 0:
-        raise ValueError(f"{name} must be non-negative")
-    return result
-
-
 def compound_geometric_pmf(
     ladder_height_pmf: ArrayLike,
     *,
@@ -105,7 +77,7 @@ def compound_geometric_pmf(
 
     rho_value = _rho_value(rho=rho)
     severity = _severity_pmf(ladder_height_pmf)
-    max_index = severity.size - 1 if max_aggregate is None else _nonnegative_index(
+    max_index = severity.size - 1 if max_aggregate is None else _nonnegative_int(
         max_aggregate,
         "max_aggregate",
     )
@@ -145,9 +117,9 @@ def discrete_pollaczek_khinchine_ultimate_ruin(
     such as ``0.3 / 0.1`` do not fall into the preceding cell through roundoff.
     """
 
-    step_value = _positive_step(step)
+    step_value = _positive_float(step, "step")
     rho_value = _rho_value(rho=rho, safety_loading=safety_loading)
-    surplus_values = _surplus_array(surplus)
+    surplus_values = _nonnegative_array(surplus, "surplus values")
     flat = surplus_values.ravel()
     with np.errstate(over="ignore"):
         quotients = flat / step_value
@@ -162,7 +134,7 @@ def discrete_pollaczek_khinchine_ultimate_ruin(
     if max_aggregate is None:
         max_index = max(severity.size - 1, needed_index)
     else:
-        max_index = max(_nonnegative_index(max_aggregate, "max_aggregate"), needed_index)
+        max_index = max(_nonnegative_int(max_aggregate, "max_aggregate"), needed_index)
     aggregate = compound_geometric_pmf(severity, rho=rho_value, max_aggregate=max_index)
     cdf = np.clip(np.cumsum(aggregate), 0.0, 1.0)
 
@@ -202,7 +174,7 @@ def equilibrium_severity_pmf(
 
     if not isinstance(distribution, ClaimDistribution):
         raise TypeError("distribution must be a ClaimDistribution")
-    step_value = _positive_step(step)
+    step_value = _positive_float(step, "step")
     maximum = float(max_value)
     if not np.isfinite(maximum) or maximum <= 0.0:
         raise ValueError("max_value must be finite and positive")
@@ -285,7 +257,7 @@ def ultimate_ruin_panjer(
         raise ValueError("premium_rate must be positive")
 
     target_surplus = model.initial_capital if surplus is None else surplus
-    surplus_values = _surplus_array(target_surplus)
+    surplus_values = _nonnegative_array(target_surplus, "surplus values")
     if model.claim_arrival_rate == 0.0 or model.prevention.severity_multiplier == 0.0:
         zeros = np.zeros_like(surplus_values, dtype=float)
         if not return_result:
@@ -298,7 +270,7 @@ def ultimate_ruin_panjer(
             aggregate_cdf=empty.copy(),
             ladder_height_pmf=empty.copy(),
             rho=0.0,
-            step=_positive_step(step),
+            step=_positive_float(step, "step"),
             convention="mass[k] is at k*step; surplus uses floor(u/step); ruin=P(M>u)",
         )
 

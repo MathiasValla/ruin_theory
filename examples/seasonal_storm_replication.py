@@ -7,9 +7,6 @@ independent package simulations (not identical random seeds to the manuscript).
 """
 
 import argparse
-import csv
-import hashlib
-import json
 from pathlib import Path
 
 import numpy as np
@@ -24,6 +21,12 @@ from ruin_theory import (
 )
 
 
+if __package__:
+    from . import prevention_paper_reproductions as paper
+else:
+    import prevention_paper_reproductions as paper
+
+
 def read_calibrations(directory):
     paths = [
         Path(directory) / name
@@ -32,11 +35,7 @@ def read_calibrations(directory):
             "monthly_retained_severity_samples.csv",
         )
     ]
-    tables = []
-    for path in paths:
-        with path.open(newline="") as handle:
-            tables.append(list(csv.DictReader(handle)))
-    monthly, samples = tables
+    monthly, samples = map(paper.read_rows, paths)
     calibrations = {}
     for run in sorted({row["run_id"] for row in monthly}):
         rows = sorted(
@@ -59,7 +58,7 @@ def read_calibrations(directory):
         reported = [float(row["kkt_expected_loss_weight_bn_per_year"]) for row in rows]
         np.testing.assert_allclose(weights, reported, rtol=1e-12, atol=1e-14)
         calibrations[run] = (rates, laws, weights)
-    fingerprints = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
+    fingerprints = {path.name: paper.file_hash(path) for path in paths}
     return calibrations, fingerprints
 
 
@@ -79,7 +78,10 @@ def reproduce(
     frequency = optimize_seasonal_prevention(
         rates / 12, response=curve, max_prevention=0.25, budget=0.08
     )
-    premium = 0.08 + 1.3 * float(weights @ curve(constant))
+    def loaded_premium(loss_weights):
+        return 0.08 + 1.3 * float(loss_weights @ curve(constant))
+
+    premium = loaded_premium(weights)
     lundberg = optimize_seasonal_lundberg(
         rates, laws, response=curve, premium_rate=premium, max_prevention=0.25, budget=0.08
     )
@@ -91,13 +93,13 @@ def reproduce(
     }
     metrics = []
     for label, policy in policies.items():
-        spending, annual_loss = float(policy.mean()), float(weights @ curve(policy))
+        spending, annual_loss, outflow = paper.policy_metrics(weights, curve, policy)
         metrics.append(
             {
                 "policy": label,
                 "budget": spending,
                 "loss": annual_loss,
-                "outflow": spending + annual_loss,
+                "outflow": outflow,
                 "net_profit": premium - spending - annual_loss,
                 "root": seasonal_lundberg_coefficient(
                     rates, laws, prevention=policy, response=curve, premium_rate=premium
@@ -122,7 +124,7 @@ def reproduce(
             premium_weights = run_weights
         else:
             raise ValueError("premium_rule must be fixed_control or scenario_repriced")
-        run_premium = 0.08 + 1.3 * float(premium_weights @ curve(constant))
+        run_premium = loaded_premium(premium_weights)
         result = compare_seasonal_prevention(
             run_rates,
             run_laws,
@@ -163,8 +165,8 @@ def reproduce(
             estimates = np.array([item.probability for item in paired.estimates])
             se = np.array([item.standard_error for item in paired.estimates])
             paper_values = np.array(paper_probabilities)
-            paper_se = np.sqrt(paper_values * (1 - paper_values) / 50000)
-            discrepancy = abs(estimates - paper_values) / np.hypot(se, paper_se)
+            paper_se = paper.binomial_se(paper_values, 50000)
+            discrepancy = paper.standardized_difference(estimates, se, paper_values, paper_se)
             historical.append(
                 {
                     "capital": capital,
@@ -180,12 +182,10 @@ def reproduce(
     bootstrap = None
     if bootstrap_replicates:
         # Resample complete years, preserving within-year seasonal dependence.
-        with (Path(directory) / "monthly_retained_severity_samples.csv").open(newline="") as handle:
-            rows = [
-                row
-                for row in csv.DictReader(handle)
-                if row["run_id"] == "era5_historical_1976_2005"
-            ]
+        rows = [
+            row for row in paper.read_rows(Path(directory) / "monthly_retained_severity_samples.csv")
+            if row["run_id"] == "era5_historical_1976_2005"
+        ]
         years = sorted({int(row["date"][:4]) for row in rows})
         totals = np.zeros((len(years), 12))
         counts = np.zeros(len(years))
@@ -249,10 +249,7 @@ def main():
         premium_rule=args.premium_rule,
         historical_paths=args.historical_paths,
     )
-    target = Path(args.output)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
-    print(target.resolve())
+    print(paper.write_results(args.output, result))
 
 
 if __name__ == "__main__":

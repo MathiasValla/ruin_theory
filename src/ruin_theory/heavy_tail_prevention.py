@@ -10,12 +10,15 @@ import operator
 import numpy as np
 from scipy import optimize, special
 
-
-def _positive(value, name, *, allow_zero=False):
-    value = float(value)
-    if not np.isfinite(value) or (value < 0 if allow_zero else value <= 0):
-        raise ValueError(f"{name} must be finite and {'nonnegative' if allow_zero else 'positive'}")
-    return value
+from ._numeric import (
+    _aggregate_by_counts,
+    _as_1d_nonnegative,
+    _empirical_exceedance,
+    _nonnegative_array,
+    _nonnegative_float,
+    _positive_float,
+)
+from .results import _standard_error
 
 
 @dataclass(frozen=True)
@@ -37,17 +40,16 @@ class AnnualHeavyTailModel:
     light_severity_factor: float = 1.0
 
     def __post_init__(self):
-        if not np.isfinite(self.alpha) or not 0 < self.alpha < 1:
-            raise ValueError("alpha must be strictly between zero and one")
+        _check_tail_index(self.alpha)
         for name in (
             "heavy_probability",
             "heavy_scale",
             "frequency_factor",
             "heavy_severity_factor",
         ):
-            _positive(getattr(self, name), name)
+            _positive_float(getattr(self, name), name)
         for name in ("light_mean", "light_severity_factor"):
-            _positive(getattr(self, name), name, allow_zero=True)
+            _nonnegative_float(getattr(self, name), name)
         if self.heavy_probability > 1 or self.heavy_probability * self.frequency_factor > 1:
             raise ValueError("the effective heavy probability must not exceed one")
         if self.light_family not in {"exponential", "deterministic"}:
@@ -71,21 +73,27 @@ class AnnualHeavyTailModel:
         draws = (
             rng.exponential(light, n) if self.light_family == "exponential" else np.full(n, light)
         )
-        count = int(heavy.sum())
+        draws[heavy] = self._sample_heavy(int(heavy.sum()), rng)
+        return draws
+
+    def _sample_heavy(self, count, rng):
         # Capping beyond floating-point range cannot alter a finite-reserve crossing.
         log_claims = (
             np.log(self.heavy_scale * self.heavy_severity_factor)
             - np.log1p(-rng.random(count)) / self.alpha
         )
-        draws[heavy] = np.exp(np.minimum(log_claims, np.log(np.finfo(float).max) - 1))
-        return draws
+        return np.exp(np.minimum(log_claims, np.log(np.finfo(float).max) - 1))
+
+
+def _check_tail_index(alpha):
+    if not np.isfinite(alpha) or not 0 < alpha < 1:
+        raise ValueError("alpha must be strictly between zero and one")
 
 
 def infinite_mean_ruin_time_scale(premium, alpha, tail_constant):
-    premium = _positive(premium, "premium")
-    constant = _positive(tail_constant, "tail_constant")
-    if not np.isfinite(alpha) or not 0 < alpha < 1:
-        raise ValueError("alpha must be strictly between zero and one")
+    premium = _positive_float(premium, "premium")
+    constant = _positive_float(tail_constant, "tail_constant")
+    _check_tail_index(alpha)
     exponent = (alpha * np.log(premium) - np.log(constant) - special.gammaln(1 - alpha)) / (
         1 - alpha
     )
@@ -96,10 +104,9 @@ def infinite_mean_ruin_time_scale(premium, alpha, tail_constant):
 
 def premium_for_infinite_mean_scale(target_scale, alpha, tail_constant):
     """Inverse b_c, useful for comparing tail indices on a common time scale."""
-    target = _positive(target_scale, "target_scale")
-    constant = _positive(tail_constant, "tail_constant")
-    if not np.isfinite(alpha) or not 0 < alpha < 1:
-        raise ValueError("alpha must be strictly between zero and one")
+    target = _positive_float(target_scale, "target_scale")
+    constant = _positive_float(tail_constant, "tail_constant")
+    _check_tail_index(alpha)
     exponent = (
         np.log(constant) + special.gammaln(1 - alpha) + (1 - alpha) * np.log(target)
     ) / alpha
@@ -113,11 +120,8 @@ def stable_ruin_time_laplace(s, alpha):
 
     The positive root is >=1; this form avoids cancellation in 1-s/Phi.
     """
-    if not np.isfinite(alpha) or not 0 < alpha < 1:
-        raise ValueError("alpha must be strictly between zero and one")
-    values = np.asarray(s, dtype=float)
-    if np.any(~np.isfinite(values)) or np.any(values < 0):
-        raise ValueError("s must be finite and nonnegative")
+    _check_tail_index(alpha)
+    values = _nonnegative_array(s, "s")
 
     def transform(value):
         if value == 0:
@@ -140,6 +144,22 @@ class AnnualRuinTimeEstimate:
     asymptotic_mean: float
     mean_ratio: float
 
+    @classmethod
+    def from_times(cls, ruin_times, asymptotic_mean):
+        """Summarize complete annual paths, whether simulated or loaded from cache."""
+        times = np.asarray(ruin_times)
+        if times.ndim != 1 or times.size < 2 or not np.isfinite(times).all() or np.any(times <= 0):
+            raise ValueError("expected at least two finite positive ruin times")
+        scale = _positive_float(asymptotic_mean, "asymptotic_mean")
+        mean = float(times.mean())
+        return cls(times, mean, _standard_error(times), scale, mean / scale)
+
+    def empirical_laplace(self, s):
+        """Mean and Monte Carlo SE of exp(-s * tau / b_c) on the supplied grid."""
+        arguments = _nonnegative_array(s, "s")
+        draws = np.exp(-arguments[..., None] * self.ruin_times / self.asymptotic_mean)
+        return draws.mean(axis=-1), draws.std(axis=-1, ddof=1) / np.sqrt(self.ruin_times.size)
+
 
 def simulate_annual_heavy_tail_ruin_times(
     model: AnnualHeavyTailModel,
@@ -157,8 +177,8 @@ def simulate_annual_heavy_tail_ruin_times(
     """
     if not isinstance(model, AnnualHeavyTailModel):
         raise TypeError("model must be AnnualHeavyTailModel")
-    premium = _positive(premium, "premium")
-    capital = _positive(initial_capital, "initial_capital", allow_zero=True)
+    premium = _positive_float(premium, "premium")
+    capital = _nonnegative_float(initial_capital, "initial_capital")
     n, limit = operator.index(n_simulations), operator.index(max_steps)
     if n < 2 or limit < 1:
         raise ValueError("n_simulations >=2 and max_steps >=1 are required")
@@ -176,11 +196,7 @@ def simulate_annual_heavy_tail_ruin_times(
             if np.any(waits > limit - clock[alive]):
                 raise RuntimeError(f"trajectories censored at max_steps={limit}; no mean returned")
             clock[alive] += waits
-            log_claims = (
-                np.log(model.heavy_scale * model.heavy_severity_factor)
-                - np.log1p(-rng.random(alive.size)) / model.alpha
-            )
-            sums[alive] += np.exp(np.minimum(log_claims, np.log(np.finfo(float).max) - 1))
+            sums[alive] += model._sample_heavy(alive.size, rng)
             crossed = sums[alive] > capital + premium * clock[alive]
             times[alive[crossed]] = clock[alive[crossed]]
             alive = alive[~crossed]
@@ -196,11 +212,7 @@ def simulate_annual_heavy_tail_ruin_times(
             raise RuntimeError(
                 f"{alive.size} trajectories censored at max_steps={limit}; no mean returned"
             )
-    mean = float(times.mean())
-    scale = model.scale(premium)
-    return AnnualRuinTimeEstimate(
-        times, mean, float(times.std(ddof=1) / np.sqrt(n)), scale, mean / scale
-    )
+    return AnnualRuinTimeEstimate.from_times(times, model.scale(premium))
 
 
 def infinite_mean_prevention_multiplier(strength, alpha, *, mechanism="frequency"):
@@ -250,20 +262,18 @@ def finite_mean_iso_loss_ruin(
     Severity prevention scales the stationary excess distribution as well as
     the annual loss weight. Monte Carlo noise need not preserve exact ordering.
     """
-    u = np.atleast_1d(np.asarray(capital, dtype=float))
-    if u.ndim != 1 or not u.size or np.any(~np.isfinite(u)) or np.any(u < 0):
-        raise ValueError("capital must be a finite nonnegative vector")
-    mu = _positive(mu, "mu")
-    beta = _positive(beta, "beta")
+    u = _as_1d_nonnegative(np.atleast_1d(capital), "capital")
+    mu = _positive_float(mu, "mu")
+    beta = _positive_float(beta, "beta")
     if beta <= 1:
         raise ValueError("finite-mean Lomax requires beta>1")
     lh, ll = (
-        _positive(heavy_frequency, "heavy_frequency"),
-        _positive(light_frequency, "light_frequency"),
+        _positive_float(heavy_frequency, "heavy_frequency"),
+        _positive_float(light_frequency, "light_frequency"),
     )
-    premium = _positive(premium, "premium")
-    cost = _positive(prevention_cost, "prevention_cost", allow_zero=True)
-    d = _positive(removed_loss, "removed_loss", allow_zero=True)
+    premium = _positive_float(premium, "premium")
+    cost = _nonnegative_float(prevention_cost, "prevention_cost")
+    d = _nonnegative_float(removed_loss, "removed_loss")
     if d >= min(lh * mu, ll * mu):
         raise ValueError("removed_loss must be smaller than each component's annual mean")
     if mechanism not in {"frequency", "severity"}:
@@ -286,13 +296,13 @@ def finite_mean_iso_loss_ruin(
     for row in range(3):
         rng = np.random.default_rng(seeds[row])
         counts = rng.geometric(1 - rho[row], n) - 1
-        ids = np.repeat(np.arange(n), counts)
-        heavy = rng.random(ids.size) < annual[row, 0] / annual[row].sum()
-        claims = np.empty(ids.size)
+        total = int(counts.sum())
+        heavy = rng.random(total) < annual[row, 0] / annual[row].sum()
+        claims = np.empty(total)
         claims[heavy] = rng.pareto(beta - 1, int(heavy.sum())) * (beta - 1) * mu * scales[row, 0]
         claims[~heavy] = rng.exponential(mu * scales[row, 1], int((~heavy).sum()))
-        supremum = np.bincount(ids, weights=claims, minlength=n)
-        probabilities.append(np.array([(supremum > x).mean() for x in u]))
+        supremum = _aggregate_by_counts(claims, counts)
+        probabilities.append(_empirical_exceedance(supremum, u))
     p = np.asarray(probabilities)
     return IsoMeanRuinComparison(
         u.copy(), ("baseline", "heavy_targeted", "light_targeted"), p, np.sqrt(p * (1 - p) / n), rho

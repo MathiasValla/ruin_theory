@@ -4,43 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import math
-import operator
 from typing import Callable
 
 import numpy as np
 
+from ._numeric import _aggregate_by_counts, _finite_float, _nonnegative_float, _nonnegative_int, _positive_float
 from .distributions import ClaimDistribution, exponential
-
-
-def _finite_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result):
-        raise ValueError(f"{name} must be finite")
-    return result
-
-
-def _positive_float(value: float, name: str) -> float:
-    result = _finite_float(value, name)
-    if result <= 0:
-        raise ValueError(f"{name} must be positive")
-    return result
-
-
-def _nonnegative_float(value: float, name: str) -> float:
-    result = _finite_float(value, name)
-    if result < 0:
-        raise ValueError(f"{name} must be non-negative")
-    return result
-
-
-def _sample_size(n: int, name: str) -> int:
-    try:
-        size = operator.index(n)
-    except TypeError as exc:
-        raise TypeError(f"{name} must be an integer") from exc
-    if size < 0:
-        raise ValueError(f"{name} must be non-negative")
-    return size
 
 
 @dataclass(frozen=True)
@@ -223,7 +192,7 @@ class ByClaimModel:
         object.__setattr__(self, "count_distribution", count_distribution)
 
     def sample_total(self, n_primary: int, rng: np.random.Generator) -> np.ndarray:
-        size = _sample_size(n_primary, "n_primary")
+        size = _nonnegative_int(n_primary, "n_primary")
         triggered = rng.binomial(1, self.probability, size=size).astype(bool)
         totals = np.zeros(size, dtype=float)
         if not np.any(triggered) or self.count_mean == 0:
@@ -233,12 +202,11 @@ class ByClaimModel:
         if total_secondary == 0:
             return totals
         sizes = self.distribution.sample(total_secondary, rng=rng)
-        targets = np.repeat(np.flatnonzero(triggered), counts)
-        totals += np.bincount(targets, weights=sizes, minlength=size)
+        totals[triggered] = _aggregate_by_counts(sizes, counts)
         return totals
 
     def sample_counts(self, n_triggered: int, rng: np.random.Generator) -> np.ndarray:
-        size = _sample_size(n_triggered, "n_triggered")
+        size = _nonnegative_int(n_triggered, "n_triggered")
         if size == 0 or self.count_mean == 0:
             return np.zeros(size, dtype=int)
         if self.count_distribution == "poisson":

@@ -7,22 +7,23 @@ from collections.abc import Callable, Mapping, Sequence
 import operator
 
 import numpy as np
-from scipy import integrate, optimize, stats
+from scipy import integrate, optimize
 
 from .distributions import ClaimDistribution
-from .prevention import periodic_lundberg_coefficient
+from ._numeric import _copy_nonnegative_vector
+from .prevention import (
+    _calendar_durations,
+    _mixture_claim_distribution,
+    periodic_lundberg_coefficient,
+)
+from .results import _ruin_estimate_from_flags
 
 
-def _vector(values, name, *, positive=False):
-    result = np.asarray(values, dtype=float)
-    if (
-        result.ndim != 1
-        or not result.size
-        or not np.all(np.isfinite(result))
-        or np.any(result <= 0 if positive else result < 0)
-    ):
-        raise ValueError(f"{name} must be a finite nonempty nonnegative vector")
-    return result.copy()
+def _calendar_lag(lag_steps: int, dt: np.ndarray) -> int:
+    lag = operator.index(lag_steps)
+    if lag and not np.allclose(dt, dt[0], rtol=0, atol=1e-12):
+        raise ValueError("integer lag requires uniform durations")
+    return lag
 
 
 @dataclass(frozen=True)
@@ -106,18 +107,8 @@ def optimize_seasonal_prevention(
     Custom responses use numerical optimization under the convexity assumption.
     Integer lag shifts require equal interval lengths.
     """
-    w = _vector(weights, "weights")
-    dt = (
-        np.full(w.size, 1 / w.size)
-        if durations is None
-        else _vector(
-            durations,
-            "durations",
-            positive=True,
-        )
-    )
-    if dt.shape != w.shape or not np.isclose(dt.sum(), 1, rtol=0, atol=1e-12):
-        raise ValueError("durations must match weights and sum to one")
+    w = _copy_nonnegative_vector(weights, "weights")
+    dt = _calendar_durations(durations, w.size)
     if budget_convention not in {"rate", "amount"}:
         raise ValueError("budget_convention must be rate or amount")
     cost = dt if budget_convention == "rate" else np.ones_like(dt)
@@ -127,9 +118,7 @@ def optimize_seasonal_prevention(
     minimum = float(min_prevention)
     if not np.isfinite(minimum) or not 0 <= minimum <= cap:
         raise ValueError("min_prevention must lie between zero and max_prevention")
-    lag = operator.index(lag_steps)
-    if lag and not np.allclose(dt, dt[0], rtol=0, atol=1e-12):
-        raise ValueError("integer lag requires uniform durations")
+    lag = _calendar_lag(lag_steps, dt)
     shifted = np.roll(w, -lag)
     maximum_budget = float(cost.sum() * cap)
     minimum_budget = float(cost.sum() * minimum)
@@ -283,45 +272,16 @@ def seasonal_lundberg_coefficient(
     durations=None,
 ):
     """Averaged Lundberg root for season-dependent light-tailed severities."""
-    rates = _vector(frequencies, "frequencies")
-    p = _vector(prevention, "prevention")
-    dt = (
-        np.full(rates.size, 1 / rates.size)
-        if durations is None
-        else _vector(
-            durations,
-            "durations",
-            positive=True,
-        )
-    )
-    if (
-        p.shape != rates.shape
-        or dt.shape != rates.shape
-        or len(distributions) != rates.size
-        or not np.isclose(dt.sum(), 1, rtol=0, atol=1e-12)
-    ):
-        raise ValueError("seasonal inputs must match and durations sum to one")
+    rates = _copy_nonnegative_vector(frequencies, "frequencies")
+    p = _copy_nonnegative_vector(prevention, "prevention")
+    dt = _calendar_durations(durations, rates.size)
+    if p.shape != rates.shape or len(distributions) != rates.size:
+        raise ValueError("seasonal inputs must match")
     intensities = rates * dt * np.array([response(x) for x in p])
     if not np.all(np.isfinite(intensities)) or np.any(intensities < 0) or intensities.sum() <= 0:
         raise ValueError("controlled intensities must be finite and nonnegative with positive sum")
-    active = np.flatnonzero(intensities > 0)
-    weights = intensities[active] / intensities.sum()
-    laws = [distributions[i] for i in active]
-
-    def sample(rng, n):
-        chosen = rng.choice(len(laws), size=n, p=weights)
-        draws = np.empty(n)
-        for i, law in enumerate(laws):
-            mask = chosen == i
-            draws[mask] = law.sample(int(mask.sum()), rng)
-        return draws
-
-    mixture = ClaimDistribution(
-        "seasonal_light_tail_mixture",
-        float(weights @ np.array([law.mean() for law in laws])),
-        None,
-        sample,
-        mgf_function=lambda r: sum(w * law.mgf(r) for w, law in zip(weights, laws)),
+    mixture = _mixture_claim_distribution(
+        tuple(distributions), intensities, name="seasonal_light_tail_mixture"
     )
     return periodic_lundberg_coefficient(
         mixture,
@@ -360,13 +320,9 @@ def optimize_seasonal_lundberg(
     Expenditure uses the rate convention. The returned root alone does not
     establish a uniform-in-phase Lundberg bound for arbitrary seasonal models.
     """
-    rates = _vector(frequencies, "frequencies")
-    dt = (
-        np.full(rates.size, 1 / rates.size)
-        if durations is None
-        else _vector(durations, "durations", positive=True)
-    )
-    if dt.shape != rates.shape or len(distributions) != rates.size:
+    rates = _copy_nonnegative_vector(frequencies, "frequencies")
+    dt = _calendar_durations(durations, rates.size)
+    if len(distributions) != rates.size:
         raise ValueError("frequencies, distributions and durations must match")
     if not isinstance(response, PreventionResponseCurve):
         raise TypeError("response must be a convex PreventionResponseCurve")
@@ -474,20 +430,10 @@ def compare_seasonal_prevention(
     within-period drift is monitored as well as accepted claim jumps. Durations
     need not sum to one (finite dynamic calendars can span several years).
     """
-    from .results import RuinEstimate
-
-    rates = _vector(frequencies, "frequencies")
-    dt = (
-        np.full(rates.size, 1 / rates.size)
-        if durations is None
-        else _vector(
-            durations,
-            "durations",
-            positive=True,
-        )
-    )
+    rates = _copy_nonnegative_vector(frequencies, "frequencies")
+    dt = _calendar_durations(durations, rates.size, year_rtol=None)
     labels = tuple(policies)
-    calendars = np.array([_vector(policies[x], "policy") for x in labels])
+    calendars = np.array([_copy_nonnegative_vector(policies[x], "policy") for x in labels])
     n = operator.index(n_simulations)
     recorded = operator.index(record_paths)
     if recorded < 0 or recorded > n:
@@ -495,7 +441,6 @@ def compare_seasonal_prevention(
     if (
         not labels
         or calendars.shape != (len(labels), rates.size)
-        or dt.shape != rates.shape
         or len(distributions) != rates.size
         or n < 2
     ):
@@ -514,9 +459,7 @@ def compare_seasonal_prevention(
     ):
         raise ValueError("invalid horizon, capital, premium, phase or confidence level")
     factors = np.array([[response(x) for x in p] for p in calendars], dtype=float)
-    lag = operator.index(lag_steps)
-    if lag and not np.allclose(dt, dt[0], rtol=0, atol=1e-12):
-        raise ValueError("integer lag requires uniform durations")
+    lag = _calendar_lag(lag_steps, dt)
     factors = np.roll(factors, lag, axis=1)
     if not np.all(np.isfinite(factors)) or np.any(factors < 0):
         raise ValueError("response values must be finite and nonnegative")
@@ -568,19 +511,13 @@ def compare_seasonal_prevention(
                         path_values[path].append(reserves[:, path].copy())
                 previous = event
     ruined = np.isfinite(ruin_times)
-    probabilities = ruined.mean(axis=1)
-    z = stats.norm.ppf((1 + ci_level) / 2)
-    denominator = 1 + z * z / n
-    center = (probabilities + z * z / (2 * n)) / denominator
-    radius = (
-        z * np.sqrt(probabilities * (1 - probabilities) / n + z * z / (4 * n * n)) / denominator
-    )
     estimates = tuple(
-        RuinEstimate(
-            float(p), float(np.sqrt(p * (1 - p) / n)), float(low), float(high), n, horizon, t.copy()
+        _ruin_estimate_from_flags(
+            flags, times.copy(), horizon=horizon, ci_level=ci_level, ci_method="wilson"
         )
-        for p, low, high, t in zip(probabilities, center - radius, center + radius, ruin_times)
+        for flags, times in zip(ruined, ruin_times, strict=True)
     )
+    probabilities = np.array([estimate.probability for estimate in estimates])
     differences = ruined[0].astype(float) - ruined.astype(float)
     absolute = differences.mean(axis=1)
     errors = differences.std(axis=1, ddof=1) / np.sqrt(n)
@@ -670,7 +607,7 @@ def calibrate_storm_loss_days(losses, months, years, *, retained_loss_cap, monet
     """
     from .distributions import deterministic, empirical
 
-    loss = _vector(losses, "losses")
+    loss = _copy_nonnegative_vector(losses, "losses")
     month, year = np.asarray(months), np.asarray(years)
     if (
         month.shape != loss.shape

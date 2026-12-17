@@ -9,6 +9,7 @@ from numpy.typing import ArrayLike
 from scipy import sparse
 from scipy.sparse.linalg import expm_multiply
 
+from ._numeric import _positive_float, _positive_integer_value
 from .distributions import ClaimDistribution, phase_type
 
 
@@ -32,23 +33,26 @@ class PhaseTypeRenewalCountResult:
         return float(np.dot(counts, self.probabilities))
 
 
+def _interarrival_components(
+    law: ClaimDistribution,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    if law.name != "phase_type":
+        raise ValueError("interarrival_distribution must be phase_type")
+    return (
+        np.asarray(law.metadata["initial_probabilities"], dtype=float),
+        np.asarray(law.metadata["subgenerator"], dtype=float),
+        np.asarray(law.metadata["exit_rates"], dtype=float),
+    )
+
+
 def phase_type_convolution(
     interarrival_distribution: ClaimDistribution,
     count: int,
 ) -> ClaimDistribution:
     """Return the PH law of a sum of `count` iid PH interarrival times."""
 
-    if interarrival_distribution.name != "phase_type":
-        raise ValueError("interarrival_distribution must be phase_type")
-    n = int(count)
-    if n != count or n <= 0:
-        raise ValueError("count must be a positive integer")
-    initial = np.asarray(
-        interarrival_distribution.metadata["initial_probabilities"],
-        dtype=float,
-    )
-    matrix = np.asarray(interarrival_distribution.metadata["subgenerator"], dtype=float)
-    exits = np.asarray(interarrival_distribution.metadata["exit_rates"], dtype=float)
+    initial, matrix, exits = _interarrival_components(interarrival_distribution)
+    n = _positive_integer_value(count, "count")
     phases = initial.size
     dimension = n * phases
     block = np.zeros((dimension, dimension), dtype=float)
@@ -73,13 +77,9 @@ def phase_type_renewal_count_pmf(
 ) -> PhaseTypeRenewalCountResult:
     """Compute `P(N(t)=n)` for a Sparre-Andersen process with PH waits."""
 
-    if interarrival_distribution.name != "phase_type":
-        raise ValueError("interarrival_distribution must be phase_type")
+    initial, matrix, exits = _interarrival_components(interarrival_distribution)
     t = _positive_float(horizon, "horizon")
     maximum = _nonnegative_int(max_count, "max_count")
-    initial = np.asarray(interarrival_distribution.metadata["initial_probabilities"], dtype=float)
-    matrix = np.asarray(interarrival_distribution.metadata["subgenerator"], dtype=float)
-    exits = np.asarray(interarrival_distribution.metadata["exit_rates"], dtype=float)
     phases = initial.size
     blocks = maximum + 1
     # Track (count, phase) directly; an absorbing state collects counts above the grid.
@@ -132,13 +132,6 @@ def sparre_andersen_phase_type_ruin_probability_by_count(
     value = float(np.dot(count_law.probabilities, ruin_by_count))
     value += count_law.tail_probability * float(ruin_by_count[-1])
     return float(np.clip(value, 0.0, 1.0))
-
-
-def _positive_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result <= 0.0:
-        raise ValueError(f"{name} must be finite and positive")
-    return result
 
 
 def _nonnegative_int(value: int, name: str) -> int:

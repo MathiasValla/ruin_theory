@@ -4,51 +4,21 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
-import operator
 
 import numpy as np
 from numpy.typing import ArrayLike
 from scipy import integrate, linalg, special
 
-from .distributions import ClaimDistribution
-
-
-def _as_float_array(values: ArrayLike, name: str) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if np.any(np.isnan(array)):
-        raise ValueError(f"{name} must not contain NaN")
-    return array
-
-
-def _finite_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result):
-        raise ValueError(f"{name} must be finite")
-    return result
-
-
-def _nonnegative_float(value: float, name: str) -> float:
-    result = _finite_float(value, name)
-    if result < 0:
-        raise ValueError(f"{name} must be non-negative")
-    return result
-
-
-def _positive_float(value: float, name: str) -> float:
-    result = _finite_float(value, name)
-    if result <= 0:
-        raise ValueError(f"{name} must be positive")
-    return result
-
-
-def _nonnegative_integer(value: int, name: str) -> int:
-    try:
-        result = operator.index(value)
-    except TypeError as exc:
-        raise TypeError(f"{name} must be an integer") from exc
-    if result < 0:
-        raise ValueError(f"{name} must be non-negative")
-    return result
+from ._numeric import (
+    _as_1d_nonnegative,
+    _as_float_array,
+    _lattice_cdf,
+    _nonnegative_array,
+    _nonnegative_float,
+    _nonnegative_int,
+    _positive_float,
+)
+from .distributions import ClaimDistribution, _gamma_parameters
 
 
 def raw_moment(distribution: ClaimDistribution, order: int = 1) -> float:
@@ -56,7 +26,7 @@ def raw_moment(distribution: ClaimDistribution, order: int = 1) -> float:
 
     if not isinstance(distribution, ClaimDistribution):
         raise TypeError("distribution must be a ClaimDistribution")
-    order = _nonnegative_integer(order, "order")
+    order = _nonnegative_int(order, "order")
     return _raw_moment(distribution, order)
 
 
@@ -67,9 +37,7 @@ def _raw_moment(distribution: ClaimDistribution, order: int) -> float:
         with np.errstate(over="ignore"):
             return float(np.exp(special.gammaln(order + 1) - order * math.log(rate)))
     if name in {"gamma", "erlang"}:
-        shape = float(distribution.metadata["shape"])
-        scale = (float(distribution.metadata["scale"]) if name == "gamma"
-                 else 1.0 / float(distribution.metadata["rate"]))
+        shape, scale = _gamma_parameters(distribution)
         # Integer moments use a rising product, without overflowing either Gamma factor.
         log_moment = math.fsum(math.log(scale) + math.log(shape + j) for j in range(order))
         with np.errstate(over="ignore"):
@@ -128,13 +96,9 @@ def limited_moment(
 
     if not isinstance(distribution, ClaimDistribution):
         raise TypeError("distribution must be a ClaimDistribution")
-    order = _nonnegative_integer(order, "order")
+    order = _nonnegative_int(order, "order")
     epsabs = _positive_float(epsabs, "epsabs")
-    limits = _as_float_array(limit, "limit")
-    if np.any(~np.isfinite(limits)):
-        raise ValueError("limit must contain only finite values")
-    if np.any(limits < 0):
-        raise ValueError("limit must be non-negative")
+    limits = _nonnegative_array(limit, "limit")
     if order == 0:
         return np.ones_like(limits, dtype=float)
     if distribution.name == "deterministic":
@@ -147,9 +111,7 @@ def limited_moment(
     if distribution.name in {"gamma", "erlang"}:
         moment = _raw_moment(distribution, order)
         if np.isfinite(moment):
-            shape = float(distribution.metadata["shape"])
-            scale = (float(distribution.metadata["scale"]) if distribution.name == "gamma"
-                     else 1.0 / float(distribution.metadata["rate"]))
+            shape, scale = _gamma_parameters(distribution)
             argument = limits / scale
             tail = special.gammaincc(shape, argument)
             capped_tail = np.zeros_like(limits)
@@ -182,14 +144,8 @@ def limited_moment(
 def empirical_moment(data: ArrayLike, order: int = 1) -> float:
     """Empirical raw moment of non-negative observations."""
 
-    order = _nonnegative_integer(order, "order")
-    values = _as_float_array(data, "data")
-    if values.ndim != 1 or values.size == 0:
-        raise ValueError("data must be a non-empty one-dimensional array")
-    if np.any(~np.isfinite(values)):
-        raise ValueError("data must contain only finite values")
-    if np.any(values < 0):
-        raise ValueError("data must be non-negative")
+    order = _nonnegative_int(order, "order")
+    values = _as_1d_nonnegative(data, "data")
     return float(np.mean(values**order))
 
 
@@ -201,19 +157,9 @@ def empirical_limited_moment(
 ) -> np.ndarray:
     """Empirical limited moment ``mean(min(data, limit)**order)``."""
 
-    order = _nonnegative_integer(order, "order")
-    values = _as_float_array(data, "data")
-    limits = _as_float_array(limit, "limit")
-    if values.ndim != 1 or values.size == 0:
-        raise ValueError("data must be a non-empty one-dimensional array")
-    if np.any(~np.isfinite(values)):
-        raise ValueError("data must contain only finite values")
-    if np.any(values < 0):
-        raise ValueError("data must be non-negative")
-    if np.any(~np.isfinite(limits)):
-        raise ValueError("limit must contain only finite values")
-    if np.any(limits < 0):
-        raise ValueError("limit must be non-negative")
+    order = _nonnegative_int(order, "order")
+    values = _as_1d_nonnegative(data, "data")
+    limits = _nonnegative_array(limit, "limit")
     if order == 0:
         return np.ones_like(limits, dtype=float)
     flat = limits.ravel()
@@ -377,12 +323,7 @@ class DiscretizedDistribution:
 
     def cdf(self, x: ArrayLike) -> np.ndarray:
         values = _as_float_array(x, "x")
-        cumulative = np.cumsum(self.pmf)
-        idx = np.searchsorted(self.support, values, side="right") - 1
-        result = np.zeros_like(values, dtype=float)
-        valid = idx >= 0
-        result[valid] = cumulative[np.minimum(idx[valid], cumulative.size - 1)]
-        return result
+        return _lattice_cdf(self.support, np.cumsum(self.pmf), values)
 
 
 def _discretization_grid(from_: float, to: float, step: float) -> np.ndarray:

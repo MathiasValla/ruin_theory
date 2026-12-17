@@ -4,56 +4,24 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from math import ceil, exp, log, log2
-import operator
 from typing import Any, Mapping
 
 import numpy as np
 from numpy.typing import ArrayLike
 
+from ._numeric import (
+    _as_1d_float,
+    _as_float_array,
+    _lattice_cdf,
+    _maybe_scalar,
+    _nonnegative_float,
+    _nonnegative_int,
+    _positive_float,
+    _probability,
+)
+
 
 _PMF_ATOL = 1e-10
-
-
-def _as_1d_float(values: ArrayLike, name: str) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if array.ndim != 1 or array.size == 0:
-        raise ValueError(f"{name} must be a non-empty one-dimensional array")
-    if np.any(~np.isfinite(array)):
-        raise ValueError(f"{name} must contain only finite values")
-    return array
-
-
-def _nonnegative_integer(value: int, name: str) -> int:
-    try:
-        result = operator.index(value)
-    except TypeError as exc:
-        raise TypeError(f"{name} must be an integer") from exc
-    if result < 0:
-        raise ValueError(f"{name} must be non-negative")
-    return result
-
-
-def _positive_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result <= 0.0:
-        raise ValueError(f"{name} must be positive")
-    return result
-
-
-def _nonnegative_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result < 0.0:
-        raise ValueError(f"{name} must be non-negative")
-    return result
-
-
-def _probability(value: float, name: str, *, include_one: bool = True) -> float:
-    result = float(value)
-    upper_ok = result <= 1.0 if include_one else result < 1.0
-    if not np.isfinite(result) or result < 0.0 or not upper_ok:
-        bound = "[0, 1]" if include_one else "[0, 1)"
-        raise ValueError(f"{name} must be in {bound}")
-    return result
 
 
 def _pmf(values: ArrayLike, name: str, *, normalize: bool = False) -> np.ndarray:
@@ -69,10 +37,6 @@ def _pmf(values: ArrayLike, name: str, *, normalize: bool = False) -> np.ndarray
     if not np.isclose(total, 1.0, rtol=0.0, atol=_PMF_ATOL):
         raise ValueError(f"{name} must sum to 1 within {_PMF_ATOL:g}; got {total:g}")
     return masses / total
-
-
-def _scalar_or_array(values: np.ndarray, scalar: bool) -> float | np.ndarray:
-    return float(values.item()) if scalar else values
 
 
 @dataclass(frozen=True)
@@ -128,28 +92,19 @@ class AggregateDistribution:
         return np.cumsum(self.pmf)
 
     def cdf(self, x: ArrayLike) -> float | np.ndarray:
-        values = np.asarray(x, dtype=float)
-        if np.any(np.isnan(values)):
-            raise ValueError("x must not contain NaN")
-        scalar = values.ndim == 0
-        flat = values.reshape(-1)
-        indices = np.searchsorted(self.grid, flat, side="right") - 1
-        cdf = self.cdf_values()
-        result = np.where(indices < 0, 0.0, cdf[np.clip(indices, 0, cdf.size - 1)])
-        return _scalar_or_array(result.reshape(values.shape), scalar)
+        values = _as_float_array(x)
+        result = _lattice_cdf(self.grid, self.cdf_values(), values)
+        return _maybe_scalar(result, values)
 
     def survival(self, x: ArrayLike) -> float | np.ndarray:
-        values = np.asarray(x, dtype=float)
-        if np.any(np.isnan(values)):
-            raise ValueError("x must not contain NaN")
+        values = _as_float_array(x)
         indices = np.searchsorted(self.grid, values, side="right")
         tails = np.r_[np.cumsum(self.pmf[::-1])[::-1], 0.0]
         result = tails[indices] + max(0.0, 1.0 - self.total_mass)
-        return _scalar_or_array(np.clip(result, 0.0, 1.0), values.ndim == 0)
+        return _maybe_scalar(np.clip(result, 0.0, 1.0), values)
 
     def ppf(self, q: ArrayLike) -> float | np.ndarray:
         probabilities = np.asarray(q, dtype=float)
-        scalar = probabilities.ndim == 0
         if np.any(~np.isfinite(probabilities)) or np.any(probabilities < 0.0):
             raise ValueError("q must contain probabilities in [0, computed mass]")
         total = self.total_mass
@@ -161,7 +116,7 @@ class AggregateDistribution:
         clipped = np.minimum(probabilities.reshape(-1), total)
         indices = np.searchsorted(self.cdf_values(), clipped, side="left")
         result = self.grid[np.clip(indices, 0, self.grid.size - 1)]
-        return _scalar_or_array(result.reshape(probabilities.shape), scalar)
+        return _maybe_scalar(result.reshape(probabilities.shape), probabilities)
 
     quantile = ppf
     value_at_risk = ppf
@@ -253,7 +208,7 @@ def _panjer_frequency(
             parameters={"lambda": lam},
         )
     if model in {"binomial", "binom"}:
-        n = _nonnegative_integer(_mapping_get(values, "n", "size", "trials"), "n")
+        n = _nonnegative_int(_mapping_get(values, "n", "size", "trials"), "n")
         p = _probability(
             _mapping_get(values, "p", "prob", "probability"),
             "p",
@@ -408,7 +363,7 @@ def panjer_recursion(
         else:
             max_index = severity_max_index
     else:
-        max_index = _nonnegative_integer(max_aggregate, "max_aggregate")
+        max_index = _nonnegative_int(max_aggregate, "max_aggregate")
 
     if freq.model == "binomial":
         p = float(freq.parameters["p"])

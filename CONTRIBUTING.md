@@ -23,7 +23,26 @@ When reviewing a method or notebook, please separate comments into:
 - Teaching value: suitability for courses, tutorials, student projects, and
   practical sessions.
 
-## Development Setup
+## First Installation Check
+
+For a first review, follow the [minimal installation](README.md#minimal-installation-and-first-check):
+`python -m pip install -e .`, then `python -m pip check` and
+`python examples/check_installation.py`. Python 3.10 or later and the three
+runtime dependencies (NumPy, SciPy, Matplotlib) are sufficient. No AI tool,
+subscription, API key, ECC or Deep Clean / cleanse installation is required.
+
+For package tests, add only the development extra:
+
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest
+```
+
+The `docs`, `notebooks` and `release` extras are optional and only needed for
+their respective authoring or release tasks. The validation-notebook checker
+executes code cells directly and does not require a Jupyter installation.
+
+## Full Development Setup
 
 ```bash
 python -m pip install -e ".[dev,docs,notebooks]"
@@ -49,6 +68,8 @@ The 2026 package review applied the Python review, regression-first refactoring
 and verification workflow from [Everything Claude Code](https://github.com/affaan-m/ECC),
 and adapted the [deep `/cleanse` procedure](https://github.com/ulfaslak/saas_tmplt/blob/main/.claude/commands/cleanse.md)
 to this scientific Python library. No external hooks or services are needed.
+These are background references for development, not mandatory reviewer tools
+or installation steps. There is no requirement to adopt them before a review.
 See the [review report](docs/code_review_2026_09.md) for numerical changes,
 verification results, benchmarks and outstanding limits.
 

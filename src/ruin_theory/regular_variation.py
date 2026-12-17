@@ -11,6 +11,8 @@ import numpy as np
 from numpy.typing import ArrayLike
 from scipy import integrate, special
 
+from ._numeric import _nonnegative_array, _positive_array, _positive_float, _probability
+
 
 @dataclass(frozen=True)
 class PremiumPowerCondition:
@@ -427,7 +429,7 @@ def calibrate_polynomial_premium_coefficient(
 ) -> PremiumCalibrationResult:
     """Choose the smallest `a` in `p(t)=a t**beta` meeting a target asymptotic."""
 
-    target = _probability(target_probability, "target_probability")
+    target = _probability(target_probability, "target_probability", include_zero=False, include_one=False)
     rate = _positive_float(claim_arrival_rate, "claim_arrival_rate")
     capital = _positive_array(initial_capitals, "initial_capitals")
     condition = premium_power_condition(tail.tail_index, premium_power)
@@ -470,7 +472,7 @@ def premium_power_calibration_grid(
 
     powers = _positive_array(premium_powers, "premium_powers")
     capital = _positive_array(initial_capitals, "initial_capitals")
-    target = _probability(target_probability, "target_probability")
+    target = _probability(target_probability, "target_probability", include_zero=False, include_one=False)
     rate = _positive_float(claim_arrival_rate, "claim_arrival_rate")
     tail_values = tail.survival(capital)
     coefficients = np.full_like(powers, np.nan, dtype=float)
@@ -544,20 +546,6 @@ def pareto_infinite_mean_model(
     )
 
 
-def _positive_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result <= 0.0:
-        raise ValueError(f"{name} must be finite and positive")
-    return result
-
-
-def _probability(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or not 0.0 < result < 1.0:
-        raise ValueError(f"{name} must lie in (0, 1)")
-    return result
-
-
 def _rho(value: float) -> float:
     result = float(value)
     if not np.isfinite(result) or not 0.0 <= result < 1.0:
@@ -609,19 +597,3 @@ def _default_tail_integral(tail: RegularlyVaryingTail, lower: np.ndarray) -> np.
     plateau_end = scale * (constant ** (1.0 / alpha) - 1.0)
     plateau_tail = scale * constant ** (1.0 / alpha) / (alpha - 1.0)
     return np.where(x < plateau_end, plateau_end - x + plateau_tail, power_integral)
-
-
-def _nonnegative_array(values: ArrayLike, name: str) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if np.any(~np.isfinite(array)) or np.any(array < 0.0):
-        raise ValueError(f"{name} must contain finite non-negative values")
-    return array
-
-
-def _positive_array(values: ArrayLike, name: str) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if array.ndim != 1 or array.size == 0:
-        raise ValueError(f"{name} must be a non-empty one-dimensional array")
-    if np.any(~np.isfinite(array)) or np.any(array <= 0.0):
-        raise ValueError(f"{name} must contain finite positive values")
-    return array

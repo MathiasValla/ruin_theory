@@ -14,7 +14,6 @@ simulation and plotting.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
 
 import matplotlib
@@ -26,18 +25,12 @@ from matplotlib.backends.backend_pdf import PdfPages
 import numpy as np
 
 from ruin_theory import (
-    ClaimDistribution,
     CramerLundbergProcess,
     PreventionProgram,
-    adjustment_coefficient,
     cramer_lundberg_asymptotic,
-    discretize,
-    discrete_pollaczek_khinchine_ultimate_ruin,
     estimate_ruin_probability,
     exponential,
-    heavy_tail_integrated_tail_asymptotic,
     lundberg_bound,
-    mixture_exponential,
     plot_path,
     plot_paths,
     plot_ruin_curve,
@@ -50,24 +43,19 @@ from ruin_theory import (
 )
 
 
+if __package__:
+    from . import reproduce_r_actuar_package as actuar
+else:
+    import reproduce_r_actuar_package as actuar
+
+ActuarTables = actuar.ActuarTables
+compute_actuar_tables = actuar.compute_actuar_tables
+
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "output"
 FIGURES = OUTPUT / "figures"
 PDF_DIR = OUTPUT / "pdf"
 PDF_PATH = PDF_DIR / "r_actuar_package_python.pdf"
-
-
-@dataclass(frozen=True)
-class ActuarTables:
-    adjustment: float
-    retention_alphas: np.ndarray
-    retention_coefficients: np.ndarray
-    surplus_grid: np.ndarray
-    exponential_ruin: np.ndarray
-    hyperexponential_ruin: np.ndarray
-    beekman_grid: np.ndarray
-    beekman_lower: np.ndarray
-    beekman_upper: np.ndarray
 
 
 def _ensure_output_dirs() -> None:
@@ -145,107 +133,9 @@ def _table_page(
     plt.close(fig)
 
 
-def _lomax_claim(shape: float, scale: float) -> ClaimDistribution:
-    """Lomax/Pareto-II law used by actuar's ``ppareto(x, shape, scale)``."""
-
-    def sampler(rng: np.random.Generator, n: int) -> np.ndarray:
-        return scale * rng.pareto(shape, size=n)
-
-    def cdf(x):
-        values = np.asarray(x, dtype=float)
-        return np.where(values < 0.0, 0.0, 1.0 - (scale / (scale + values)) ** shape)
-
-    def survival(x):
-        values = np.asarray(x, dtype=float)
-        return np.where(values < 0.0, 1.0, (scale / (scale + values)) ** shape)
-
-    return ClaimDistribution(
-        name="lomax",
-        mean_value=scale / (shape - 1.0),
-        variance_value=scale**2 * shape / ((shape - 1.0) ** 2 * (shape - 2.0)),
-        sampler=sampler,
-        cdf_function=cdf,
-        survival_function=survival,
-        metadata={"shape": float(shape), "scale": float(scale)},
-    )
-
-
-def compute_actuar_tables() -> ActuarTables:
-    adjustment_model = CramerLundbergProcess(
-        premium_rate=2.4,
-        claim_arrival_rate=2.0,
-        claim_distribution=exponential(rate=1.0),
-    )
-    adjustment = adjustment_coefficient(adjustment_model)
-
-    alphas = np.array([0.75, 0.80, 0.90, 1.00])
-    retention_coefficients = np.array(
-        [
-            adjustment_coefficient(
-                CramerLundbergProcess(
-                    premium_rate=2.6 * alpha - 0.2,
-                    claim_arrival_rate=2.0,
-                    claim_distribution=exponential(rate=1.0 / alpha),
-                )
-            )
-            for alpha in alphas
-        ]
-    )
-
-    u = np.arange(11)
-    exponential_model = CramerLundbergProcess(
-        premium_rate=1.0,
-        claim_arrival_rate=3.0,
-        claim_distribution=exponential(rate=5.0),
-    )
-    hyper_model = CramerLundbergProcess(
-        premium_rate=1.0,
-        claim_arrival_rate=3.0,
-        claim_distribution=mixture_exponential(rates=[3.0, 7.0], weights=[0.5, 0.5]),
-    )
-
-    equilibrium = _lomax_claim(shape=4.0, scale=4.0)
-    f_lower = discretize(equilibrium, from_=0.0, to=200.0, step=1.0, method="lower").pmf
-    f_upper = discretize(equilibrium, from_=0.0, to=200.0, step=1.0, method="upper").pmf
-    grid = np.arange(0, 55, 5)
-
-    return ActuarTables(
-        adjustment=adjustment,
-        retention_alphas=alphas,
-        retention_coefficients=retention_coefficients,
-        surplus_grid=u,
-        exponential_ruin=ultimate_ruin_exponential(exponential_model, u),
-        hyperexponential_ruin=ultimate_ruin_hyperexponential(hyper_model, u),
-        beekman_grid=grid,
-        beekman_lower=discrete_pollaczek_khinchine_ultimate_ruin(
-            f_upper,
-            grid,
-            step=1.0,
-            rho=5.0 / 6.0,
-        ),
-        beekman_upper=discrete_pollaczek_khinchine_ultimate_ruin(
-            f_lower,
-            grid,
-            step=1.0,
-            rho=5.0 / 6.0,
-        ),
-    )
-
-
 def make_adjustment_figure() -> tuple[plt.Figure, Path]:
     alphas = np.linspace(0.36, 1.0, 140)
-    coefficients = np.array(
-        [
-            adjustment_coefficient(
-                CramerLundbergProcess(
-                    premium_rate=2.6 * alpha - 0.2,
-                    claim_arrival_rate=2.0,
-                    claim_distribution=exponential(rate=1.0 / alpha),
-                )
-            )
-            for alpha in alphas
-        ]
-    )
+    coefficients = actuar.retention_coefficients(alphas)
     fig, ax = plt.subplots(figsize=(8.6, 4.8))
     ax.plot(alphas, coefficients, color="#284b63", linewidth=2.2)
     ax.scatter(
@@ -262,16 +152,8 @@ def make_adjustment_figure() -> tuple[plt.Figure, Path]:
 
 def make_ruin_curve_figure() -> tuple[plt.Figure, Path]:
     u = np.linspace(0.0, 10.0, 300)
-    exponential_model = CramerLundbergProcess(
-        premium_rate=1.0,
-        claim_arrival_rate=3.0,
-        claim_distribution=exponential(rate=5.0),
-    )
-    hyper_model = CramerLundbergProcess(
-        premium_rate=1.0,
-        claim_arrival_rate=3.0,
-        claim_distribution=mixture_exponential(rates=[3.0, 7.0], weights=[0.5, 0.5]),
-    )
+    exponential_model = actuar.exponential_model()
+    hyper_model = actuar.hyper_model()
     fig, ax = plt.subplots(figsize=(8.6, 4.8))
     plot_ruin_curve(
         u,
@@ -354,11 +236,7 @@ def make_simulation_diagnostics_figure() -> tuple[plt.Figure, Path]:
 
 
 def make_lundberg_figure() -> tuple[plt.Figure, Path]:
-    model = CramerLundbergProcess(
-        premium_rate=1.0,
-        claim_arrival_rate=3.0,
-        claim_distribution=exponential(rate=5.0),
-    )
+    model = actuar.exponential_model()
     u = np.linspace(0.0, 6.0, 200)
     exact = ultimate_ruin_exponential(model, u)
     bound = lundberg_bound(model, u)
@@ -375,18 +253,8 @@ def make_lundberg_figure() -> tuple[plt.Figure, Path]:
 
 
 def make_heavy_tail_figure() -> tuple[plt.Figure, Path]:
-    model = CramerLundbergProcess(
-        premium_rate=1.2,
-        claim_arrival_rate=1.0,
-        claim_distribution=_lomax_claim(shape=5.0, scale=4.0),
-    )
     u = np.linspace(5.0, 100.0, 240)
-    equilibrium_tail = lambda x: (4.0 / (4.0 + np.asarray(x, dtype=float))) ** 4
-    approximation = heavy_tail_integrated_tail_asymptotic(
-        model,
-        u,
-        integrated_tail_survival=equilibrium_tail,
-    )
+    approximation = actuar.heavy_tail_approximation(u)
     fig, ax = plt.subplots(figsize=(8.6, 4.8))
     ax.plot(u, approximation, color="#284b63", linewidth=2.0)
     ax.set_yscale("log")

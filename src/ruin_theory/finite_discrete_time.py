@@ -6,12 +6,20 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import combinations
 import math
-import operator
 
 import numpy as np
 from numpy.typing import ArrayLike
 from scipy.integrate import quad
 from scipy.special import logsumexp
+
+from ._numeric import (
+    _as_1d_float,
+    _copy_nonnegative_vector,
+    _finite_nonnegative,
+    _finite_positive,
+    _lattice_cdf,
+    _nonnegative_int,
+)
 
 
 @dataclass(frozen=True)
@@ -78,42 +86,6 @@ class FiniteTimeLundbergBoundResult:
     bounds: np.ndarray
 
 
-def _as_1d_float(values: ArrayLike, name: str) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if array.ndim != 1 or array.size == 0:
-        raise ValueError(f"{name} must be a non-empty one-dimensional array")
-    if np.any(~np.isfinite(array)):
-        raise ValueError(f"{name} must contain finite values")
-    return array.copy()
-
-
-def _as_nonnegative_1d(values: ArrayLike, name: str) -> np.ndarray:
-    array = _as_1d_float(values, name)
-    if np.any(array < 0.0):
-        raise ValueError(f"{name} must be non-negative")
-    return array
-
-
-def _positive_float(value: float, name: str) -> float:
-    try:
-        result = float(value)
-    except (TypeError, ValueError) as exc:
-        raise TypeError(f"{name} must be numeric") from exc
-    if not math.isfinite(result) or result <= 0.0:
-        raise ValueError(f"{name} must be finite and positive")
-    return result
-
-
-def _nonnegative_float(value: float, name: str) -> float:
-    try:
-        result = float(value)
-    except (TypeError, ValueError) as exc:
-        raise TypeError(f"{name} must be numeric") from exc
-    if not math.isfinite(result) or result < 0.0:
-        raise ValueError(f"{name} must be finite and non-negative")
-    return result
-
-
 def _pmf_matrix(values: ArrayLike, name: str) -> np.ndarray:
     matrix = np.asarray(values, dtype=float)
     if matrix.ndim != 2 or matrix.shape[0] == 0 or matrix.shape[1] == 0:
@@ -127,14 +99,14 @@ def _pmf_matrix(values: ArrayLike, name: str) -> np.ndarray:
 
 
 def _premium_vector(values: ArrayLike, expected_size: int) -> np.ndarray:
-    premiums = _as_nonnegative_1d(values, "premiums")
+    premiums = _copy_nonnegative_vector(values, "premiums")
     if premiums.size != expected_size:
         raise ValueError("premiums must have one value per period")
     return premiums
 
 
 def _probabilities(values: ArrayLike, expected_size: int) -> np.ndarray:
-    probabilities = _as_nonnegative_1d(values, "scenario_probabilities")
+    probabilities = _copy_nonnegative_vector(values, "scenario_probabilities")
     if probabilities.size != expected_size:
         raise ValueError("scenario_probabilities must match the number of scenarios")
     total = float(probabilities.sum())
@@ -170,10 +142,7 @@ def _cdf_from_distribution(
     order = np.argsort(values)
     sorted_values = values[order]
     cumulative = np.cumsum(probabilities[order])
-    indices = np.searchsorted(sorted_values, thresholds, side="right") - 1
-    result = np.zeros(thresholds.size, dtype=float)
-    valid = indices >= 0
-    result[valid] = cumulative[indices[valid]]
+    result = _lattice_cdf(sorted_values, cumulative, thresholds)
     return np.clip(result, 0.0, 1.0)
 
 
@@ -194,7 +163,7 @@ def discounted_premiums(
 ) -> np.ndarray:
     """Discount period premiums at time 0 under Castaner-style timing conventions."""
 
-    nominal = _as_nonnegative_1d(premiums, "premiums")
+    nominal = _copy_nonnegative_vector(premiums, "premiums")
     rates = _as_1d_float(interest_rates, "interest_rates")
     if rates.size != nominal.size:
         raise ValueError("interest_rates must have one value per premium period")
@@ -222,21 +191,16 @@ def claim_size_intensities_from_functions(
 ) -> np.ndarray:
     """Integrate ``lambda(t) p_k(t)`` over inventory intervals for sizes ``k``."""
 
-    times = _as_nonnegative_1d(inventory_times, "inventory_times")
+    times = _copy_nonnegative_vector(inventory_times, "inventory_times")
     if np.any(np.diff(times) < 0.0):
         raise ValueError("inventory_times must be non-decreasing")
-    try:
-        max_size = operator.index(max_claim_size)
-    except TypeError as exc:
-        raise TypeError("max_claim_size must be an integer") from exc
-    if max_size < 0:
-        raise ValueError("max_claim_size must be non-negative")
-    absolute = _positive_float(epsabs, "epsabs")
-    relative = _positive_float(epsrel, "epsrel")
+    max_size = _nonnegative_int(max_claim_size, "max_claim_size")
+    absolute = _finite_positive(epsabs, "epsabs")
+    relative = _finite_positive(epsrel, "epsrel")
 
     def rate(time: float) -> float:
         value = arrival_rate(time) if callable(arrival_rate) else arrival_rate
-        result = _nonnegative_float(value, "arrival_rate")
+        result = _finite_nonnegative(value, "arrival_rate")
         return result
 
     if callable(severity_pmf):
@@ -253,7 +217,7 @@ def claim_size_intensities_from_functions(
             return float(pmf[index]) if index < pmf.size else 0.0
 
     else:
-        pmf = _as_nonnegative_1d(severity_pmf, "severity_pmf")
+        pmf = _copy_nonnegative_vector(severity_pmf, "severity_pmf")
         if float(pmf.sum()) > 1.0 + 1e-10:
             raise ValueError("severity_pmf must sum to at most one")
 
@@ -293,8 +257,8 @@ def finite_time_discrete_time_ruin(
     """Exact finite-horizon ruin for independent non-stationary period increments."""
 
     increments = _pmf_matrix(increment_pmfs, "increment_pmfs")
-    step = _positive_float(grid_step, "grid_step")
-    initial = _nonnegative_float(initial_capital, "initial_capital")
+    step = _finite_positive(grid_step, "grid_step")
+    initial = _finite_nonnegative(initial_capital, "initial_capital")
     premium_vector = _premium_vector(premiums, increments.shape[0])
     cumulative = np.cumsum(premium_vector)
     boundaries = initial + cumulative
@@ -403,7 +367,7 @@ def finite_time_dependent_discrete_time_ruin(
         raise ValueError("claim_scenarios must contain finite non-negative claims")
     probabilities = _probabilities(scenario_probabilities, scenarios.shape[0])
     premium_vector = _premium_vector(premiums, scenarios.shape[1])
-    initial = _nonnegative_float(initial_capital, "initial_capital")
+    initial = _finite_nonnegative(initial_capital, "initial_capital")
     cumulative = np.cumsum(premium_vector)
     boundaries = initial + cumulative
     partial_sums = np.cumsum(scenarios, axis=1)
@@ -468,11 +432,11 @@ def exchangeable_bernoulli_claim_scenarios(
 ) -> tuple[np.ndarray, np.ndarray]:
     """Expand an exchangeable Bernoulli sum law into equally likely scenarios."""
 
-    count_pmf = _as_nonnegative_1d(success_count_pmf, "success_count_pmf")
+    count_pmf = _copy_nonnegative_vector(success_count_pmf, "success_count_pmf")
     total = float(count_pmf.sum())
     if not math.isclose(total, 1.0, rel_tol=1e-10, abs_tol=1e-12):
         raise ValueError("success_count_pmf must sum to one")
-    amount = _nonnegative_float(claim_amount, "claim_amount")
+    amount = _finite_nonnegative(claim_amount, "claim_amount")
     periods = count_pmf.size - 1
     scenarios: list[np.ndarray] = []
     probabilities: list[float] = []
@@ -533,7 +497,7 @@ def ruin_deficit_quantile(
 ) -> float:
     """Conditional deficit quantile at ruin in a given period."""
 
-    q = _nonnegative_float(probability, "probability")
+    q = _finite_nonnegative(probability, "probability")
     if q > 1.0:
         raise ValueError("probability must lie in [0, 1]")
     values, masses = result.deficit_distributions[period]
@@ -560,8 +524,8 @@ def period_lundberg_roots_from_pmf(
     if not np.allclose(increments.sum(axis=1), 1.0, rtol=1e-10, atol=1e-12):
         raise ValueError("increment_pmfs rows must sum to one for Lundberg roots")
     premium_vector = _premium_vector(premiums, increments.shape[0])
-    step = _positive_float(grid_step, "grid_step")
-    tolerance = _positive_float(tol, "tol")
+    step = _finite_positive(grid_step, "grid_step")
+    tolerance = _finite_positive(tol, "tol")
     max_iter = int(max_bisection)
     if max_iter <= 0:
         raise ValueError("max_bisection must be positive")
@@ -580,7 +544,7 @@ def period_lundberg_roots_from_pmf(
         def objective(root: float) -> float:
             return float(logsumexp(log_probabilities + root * excesses))
 
-        high = 1.0 if upper is None else _positive_float(upper, "upper")
+        high = 1.0 if upper is None else _finite_positive(upper, "upper")
         while objective(high) <= 0.0 and high < 1e6:
             high *= 2.0
         if objective(high) <= 0.0:
@@ -609,7 +573,7 @@ def finite_time_lundberg_bounds(
     if roots.ndim != 1 or roots.size == 0:
         raise ValueError("period_roots must be a non-empty one-dimensional array")
     roots = roots.copy()
-    initial = _nonnegative_float(initial_capital, "initial_capital")
+    initial = _finite_nonnegative(initial_capital, "initial_capital")
     finite_roots = np.where(np.isfinite(roots) & (roots > 0.0), roots, 0.0)
     adjustments = np.minimum.accumulate(finite_roots)
     bounds = np.exp(-adjustments * initial)
@@ -628,9 +592,9 @@ def exponential_lundberg_roots(
 ) -> np.ndarray:
     """Explicit roots for compound-Poisson exponential period increments."""
 
-    rates = _as_nonnegative_1d(claim_arrival_rates, "claim_arrival_rates")
+    rates = _copy_nonnegative_vector(claim_arrival_rates, "claim_arrival_rates")
     premium_vector = _premium_vector(premiums, rates.size)
-    means = _as_nonnegative_1d(claim_means, "claim_means")
+    means = _copy_nonnegative_vector(claim_means, "claim_means")
     if means.size != rates.size:
         raise ValueError("claim_means must match claim_arrival_rates")
     roots = np.full(rates.size, np.nan, dtype=float)
@@ -646,8 +610,8 @@ def normal_lundberg_roots(
 ) -> np.ndarray:
     """Explicit normal-approximation roots ``2(c_t-m_t)/s_t^2``."""
 
-    means = _as_nonnegative_1d(claim_means, "claim_means")
-    sds = _as_nonnegative_1d(claim_sds, "claim_sds")
+    means = _copy_nonnegative_vector(claim_means, "claim_means")
+    sds = _copy_nonnegative_vector(claim_sds, "claim_sds")
     premiums_array = _premium_vector(premiums, means.size)
     if sds.size != means.size:
         raise ValueError("claim_sds must match claim_means")
@@ -670,8 +634,8 @@ def castaner_exponential_principle_roots(
     rates = _as_1d_float(interest_rates, "interest_rates")
     if np.any(rates <= -1.0):
         raise ValueError("interest_rates must be greater than -1")
-    means = _as_nonnegative_1d(claim_means, "claim_means")
-    loadings = _as_nonnegative_1d(safety_loadings, "safety_loadings")
+    means = _copy_nonnegative_vector(claim_means, "claim_means")
+    loadings = _copy_nonnegative_vector(safety_loadings, "safety_loadings")
     if means.size != rates.size or loadings.size != rates.size:
         raise ValueError("claim_means and safety_loadings must match interest_rates")
     accumulation = discount_factors_from_interest(rates)[1:]
@@ -689,7 +653,7 @@ def castaner_exponential_principle_roots(
             raise ValueError(
                 "claim_arrival_rates are required for the standard-deviation principle",
             )
-        lambdas = _as_nonnegative_1d(claim_arrival_rates, "claim_arrival_rates")
+        lambdas = _copy_nonnegative_vector(claim_arrival_rates, "claim_arrival_rates")
         if lambdas.size != rates.size:
             raise ValueError("claim_arrival_rates must match interest_rates")
         response = loadings * np.sqrt(2.0 * lambdas)

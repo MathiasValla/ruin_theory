@@ -35,15 +35,50 @@ from ruin_theory import (
 )
 
 
-def seasonal_cases(storm_data=None, n_simulations=300):
-    response = PreventionResponseCurve(shape=2)
+def file_hash(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def read_rows(path):
+    with Path(path).open(newline="", encoding="utf-8-sig") as handle:
+        return list(csv.DictReader(handle))
+
+
+def write_results(path, data):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    return path.resolve()
+
+
+def standardized_difference(estimate, se, reference, reference_se):
+    return np.abs(np.subtract(estimate, reference)) / np.hypot(se, reference_se)
+
+
+def binomial_se(probability, n):
+    return np.sqrt(probability * (1 - probability) / n)
+
+
+def policy_metrics(weights, response, calendar):
+    spent = float(np.mean(calendar))
+    loss = float(weights @ response(calendar))
+    return spent, loss, spent + loss
+
+
+def synthetic_season():
+    """Monthly loss weights, annualized intensities and severity laws for both reports."""
     t = (np.arange(12) + 0.5) / 12
     weights = 1.24 * (1 + 0.8 * np.cos(2 * np.pi * t)) / 12
     rates, laws = 12 * weights / (1.24 / 39.7), [exponential(39.7 / 1.24)] * 12
+    return weights, rates, laws
+
+
+def seasonal_cases(storm_data=None, n_simulations=300):
+    response = PreventionResponseCurve(shape=2)
+    weights, rates, laws = synthetic_season()
     calibration = "synthetic seasonal illustration, not ERA5 table replication"
     if storm_data is not None:
-        with Path(storm_data).open() as handle:
-            rows = list(csv.DictReader(handle))
+        rows = read_rows(storm_data)
         fitted = calibrate_storm_loss_days(
             [float(row["loss"]) for row in rows],
             [int(row["month"]) for row in rows],
@@ -53,6 +88,7 @@ def seasonal_cases(storm_data=None, n_simulations=300):
         weights, rates, laws = fitted.loss_weights, fitted.frequencies, list(fitted.distributions)
         calibration = "user-supplied daily storm data, retained cap EUR 2bn"
     allocations = {}
+    policies = {}
     for family in ("exponential", "quadratic", "reciprocal"):
         curve = PreventionResponseCurve(family, shape=2, offset=1)
         for convention in ("rate", "amount"):
@@ -65,15 +101,14 @@ def seasonal_cases(storm_data=None, n_simulations=300):
                     budget_convention=convention,
                 )
                 key = f"{family}_{convention}_{'free' if budget is None else 'fixed'}"
+                policies[key] = result
                 allocations[key] = {
                     "calendar": result.amounts.tolist(),
                     "budget": result.budget_spent,
                     "loss": result.controlled_loss,
                     "outflow": result.total_outflow,
                 }
-    fixed = optimize_seasonal_prevention(
-        weights, response=response, max_prevention=0.25, budget=0.08
-    )
+    fixed = policies["exponential_rate_fixed"]
     numeric = optimize_seasonal_prevention(
         weights, response=lambda p: np.exp(-2 * p), max_prevention=0.25, budget=0.08
     )
@@ -151,7 +186,7 @@ def seasonal_cases(storm_data=None, n_simulations=300):
 def heavy_tail_cases(full=False, cache_directory=None, progress=False):
     seeds = np.random.SeedSequence(20261007).spawn(150)
     source = Path(__file__).resolve().parents[1] / "src/ruin_theory/heavy_tail_prevention.py"
-    source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+    source_hash = file_hash(source)
     index = 0
 
     def run(model, premium, n):
@@ -170,10 +205,9 @@ def heavy_tail_cases(full=False, cache_directory=None, progress=False):
         if cache is not None and cache.exists():
             with np.load(cache, allow_pickle=False) as saved:
                 times = saved["ruin_times"]
-            mean, scale = float(times.mean()), model.scale(premium)
-            result = AnnualRuinTimeEstimate(
-                times, mean, float(times.std(ddof=1) / np.sqrt(n)), scale, mean / scale
-            )
+            if times.shape != (n,):
+                raise ValueError(f"unexpected number of cached ruin times in {cache}")
+            result = AnnualRuinTimeEstimate.from_times(times, model.scale(premium))
         else:
             result = simulate_annual_heavy_tail_ruin_times(
                 model, premium=premium, n_simulations=n, seed=seed, max_steps=limit
@@ -208,12 +242,12 @@ def heavy_tail_cases(full=False, cache_directory=None, progress=False):
     laplace = []
     for premium in [50, 200, 800] if full else [50, 200]:
         result = run(base, premium, 30000 if full else 150)
-        draws = np.exp(-s[:, None] * result.ruin_times / result.asymptotic_mean)
+        empirical, error = result.empirical_laplace(s)
         laplace.append(
             {
                 "premium": premium,
-                "empirical": draws.mean(axis=1).tolist(),
-                "mc_se": (draws.std(axis=1, ddof=1) / np.sqrt(draws.shape[1])).tolist(),
+                "empirical": empirical.tolist(),
+                "mc_se": error.tolist(),
             }
         )
     robust = []
@@ -290,10 +324,7 @@ def main():
             progress=True,
         ),
     }
-    path = Path(args.output)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
-    print(path.resolve())
+    print(write_results(args.output, result))
 
 
 if __name__ == "__main__":

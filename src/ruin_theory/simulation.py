@@ -9,14 +9,15 @@ import numpy as np
 from numpy.typing import ArrayLike
 from scipy import stats
 
+from ._numeric import _aggregate_by_counts, _nonnegative_array
 from .models import CapitalInjectionModel, CramerLundbergProcess, RiskProcess
-from .results import RuinEstimate, RuinSensitivityEstimate, SimulationPath
-
-
-def _rng(seed: int | None | np.random.Generator) -> np.random.Generator:
-    if isinstance(seed, np.random.Generator):
-        return seed
-    return np.random.default_rng(seed)
+from .results import (
+    RuinEstimate,
+    RuinSensitivityEstimate,
+    SimulationPath,
+    _ruin_estimate_from_flags,
+    _validate_interval,
+)
 
 
 def _next_claim_time(
@@ -107,7 +108,7 @@ def simulate_path(
         raise ValueError("horizon must be positive and finite")
     if max_events <= 0:
         raise ValueError("max_events must be positive")
-    rng = _rng(seed)
+    rng = np.random.default_rng(seed)
     t = 0.0
     reserve = float(model.initial_capital)
     times = [0.0]
@@ -211,16 +212,6 @@ def _sample_injections(
     return all_times[order], all_sizes[order]
 
 
-def _aggregate_by_counts(values: np.ndarray, counts: np.ndarray) -> np.ndarray:
-    totals = np.zeros(counts.size, dtype=float)
-    if values.size == 0:
-        return totals
-    starts = np.r_[0, np.cumsum(counts[:-1])]
-    nonzero = counts > 0
-    totals[nonzero] = np.add.reduceat(values, starts[nonzero])
-    return totals
-
-
 def _poisson_frequency_exposure(model: CramerLundbergProcess, horizon: float) -> float:
     base_rate = model.frequency.mean_rate()
     base_multiplier = float(model.prevention.frequency_multiplier)
@@ -288,11 +279,7 @@ def estimate_ruin_probability(
 
     if n_simulations <= 0:
         raise ValueError("n_simulations must be positive")
-    if not 0 < ci_level < 1:
-        raise ValueError("ci_level must lie in (0, 1)")
-    method = ci_method.lower()
-    if method not in {"wilson", "normal"}:
-        raise ValueError("ci_method must be 'wilson' or 'normal'")
+    method = _validate_interval(ci_level, ci_method)
     rng = np.random.default_rng(seed)
     ruined = np.zeros(n_simulations, dtype=bool)
     ruin_times = np.full(n_simulations, np.inf)
@@ -305,47 +292,12 @@ def estimate_ruin_probability(
         if return_paths:
             paths.append(path)
 
-    probability = float(np.mean(ruined))
-    standard_error = math.sqrt(max(probability * (1.0 - probability), 0.0) / n_simulations)
-    z = float(stats.norm.ppf(0.5 + ci_level / 2.0))
-    if method == "wilson":
-        denominator = 1.0 + z**2 / n_simulations
-        center = (probability + z**2 / (2.0 * n_simulations)) / denominator
-        half_width = (
-            z
-            * math.sqrt(
-                probability * (1.0 - probability) / n_simulations
-                + z**2 / (4.0 * n_simulations**2)
-            )
-            / denominator
-        )
-        ci_low = max(0.0, center - half_width)
-        ci_high = min(1.0, center + half_width)
-    else:
-        ci_low = max(0.0, probability - z * standard_error)
-        ci_high = min(1.0, probability + z * standard_error)
-    estimate = RuinEstimate(
-        probability=probability,
-        standard_error=standard_error,
-        ci_low=float(ci_low),
-        ci_high=float(ci_high),
-        n_simulations=int(n_simulations),
-        horizon=float(horizon),
-        ruin_times=ruin_times,
-        ci_method=method,
+    estimate = _ruin_estimate_from_flags(
+        ruined, ruin_times, horizon=horizon, ci_level=ci_level, ci_method=method
     )
     if return_paths:
         return estimate, paths
     return estimate
-
-
-def _as_surplus_array(u: ArrayLike) -> np.ndarray:
-    surplus = np.asarray(u, dtype=float)
-    if np.any(~np.isfinite(surplus)):
-        raise ValueError("u must contain only finite values")
-    if np.any(surplus < 0.0):
-        raise ValueError("u must be non-negative")
-    return surplus
 
 
 def _premium_income_values(
@@ -411,7 +363,7 @@ def estimate_finite_time_ruin_sensitivity_ibp(
     if not 0.0 < ci_level < 1.0:
         raise ValueError("ci_level must lie in (0, 1)")
 
-    surplus = _as_surplus_array(u)
+    surplus = _nonnegative_array(u, "u")
     flat_surplus = surplus.ravel()
     infimum_points = -flat_surplus
     if flat_surplus.size == 0:

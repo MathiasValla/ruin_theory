@@ -12,7 +12,10 @@ from numpy.typing import ArrayLike
 from scipy import sparse
 from scipy.sparse import linalg as sparse_linalg
 
-from .markov_modulated import CommonShock, Vector, VectorPmf, _clean_vector_pmf
+from ._numeric import _as_1d_float, _nonnegative_float, _positive_float
+from .markov_modulated import (
+    CommonShock, Vector, VectorPmf, _as_probability_vector, _clean_generator, _clean_vector_pmf,
+)
 
 
 PremiumRateFunction = Callable[[int, int, np.ndarray, np.ndarray], float]
@@ -124,7 +127,7 @@ def estimate_multirisk_dividend_penalties_ctmc(
         raise ValueError("barriers must be positive")
 
     n_lines = initial.size
-    generator = _clean_generator(environment_generator)
+    generator = _clean_generator(environment_generator, "environment_generator")
     env_initial = _as_probability_vector(environment_initial, "environment_initial")
     if generator.shape[0] != env_initial.size:
         raise ValueError("environment_generator and environment_initial dimensions must match")
@@ -482,20 +485,6 @@ def _statuses(units: Vector, barrier_units: np.ndarray) -> np.ndarray:
     return status
 
 
-def _clean_generator(generator: ArrayLike) -> np.ndarray:
-    matrix = np.asarray(generator, dtype=float)
-    if matrix.ndim != 2 or matrix.shape[0] != matrix.shape[1] or matrix.shape[0] == 0:
-        raise ValueError("environment_generator must be a non-empty square matrix")
-    if np.any(~np.isfinite(matrix)):
-        raise ValueError("environment_generator must contain finite values")
-    off_diagonal = matrix - np.diag(np.diag(matrix))
-    if np.any(off_diagonal < 0.0):
-        raise ValueError("environment_generator off-diagonal entries must be non-negative")
-    if not np.allclose(np.sum(matrix, axis=1), 0.0):
-        raise ValueError("environment_generator rows must sum to zero")
-    return matrix
-
-
 def _clean_ruin_lines(lines: Sequence[int], n_lines: int) -> tuple[int, ...]:
     if not lines:
         raise ValueError("ruin_lines must not be empty")
@@ -505,36 +494,6 @@ def _clean_ruin_lines(lines: Sequence[int], n_lines: int) -> tuple[int, ...]:
     if any(int(raw) != raw for raw in lines):
         raise ValueError("ruin_lines entries must be integers")
     return cleaned
-
-
-def _as_probability_vector(values: ArrayLike, name: str) -> np.ndarray:
-    vector = _as_1d_float(values, name)
-    if np.any(vector < 0.0) or not np.isclose(np.sum(vector), 1.0):
-        raise ValueError(f"{name} must be a probability vector")
-    return vector / np.sum(vector)
-
-
-def _as_1d_float(values: ArrayLike, name: str) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if array.ndim != 1 or array.size == 0:
-        raise ValueError(f"{name} must be a non-empty one-dimensional array")
-    if np.any(~np.isfinite(array)):
-        raise ValueError(f"{name} must contain finite values")
-    return array
-
-
-def _nonnegative_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result < 0.0:
-        raise ValueError(f"{name} must be finite and non-negative")
-    return result
-
-
-def _positive_float(value: float, name: str) -> float:
-    result = _nonnegative_float(value, name)
-    if result <= 0.0:
-        raise ValueError(f"{name} must be positive")
-    return result
 
 
 def _to_units(values: np.ndarray, step: float, name: str) -> np.ndarray:

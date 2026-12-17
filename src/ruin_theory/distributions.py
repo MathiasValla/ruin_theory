@@ -3,12 +3,21 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-import operator
 from typing import Any, Callable
 
 import numpy as np
 from numpy.typing import ArrayLike
 from scipy import linalg, stats
+
+from ._numeric import (
+    _as_float_array,
+    _copy_finite_vector,
+    _finite_float,
+    _nonnegative_float,
+    _nonnegative_int,
+    _positive_float,
+    _square_matrix,
+)
 
 
 ArrayFunction = Callable[[ArrayLike], np.ndarray]
@@ -16,70 +25,19 @@ RandomFunction = Callable[[np.random.Generator, int], np.ndarray]
 MomentFunction = Callable[[float], float]
 
 
-def _as_array(x: ArrayLike) -> np.ndarray:
-    values = np.asarray(x, dtype=float)
-    if np.any(np.isnan(values)):
-        raise ValueError("x must not contain NaN")
-    return values
-
-
-def _finite_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result):
-        raise ValueError(f"{name} must be finite")
-    return result
-
-
-def _positive_float(value: float, name: str) -> float:
-    result = _finite_float(value, name)
-    if result <= 0:
-        raise ValueError(f"{name} must be positive")
-    return result
-
-
-def _nonnegative_float(value: float, name: str) -> float:
-    result = _finite_float(value, name)
-    if result < 0:
-        raise ValueError(f"{name} must be non-negative")
-    return result
-
-
-def _sample_size(n: int) -> int:
-    try:
-        size = operator.index(n)
-    except TypeError as exc:
-        raise TypeError("n must be an integer") from exc
-    if size < 0:
-        raise ValueError("n must be non-negative")
-    return size
-
-
-def _finite_1d(values: ArrayLike, name: str) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if array.ndim != 1 or array.size == 0:
-        raise ValueError(f"{name} must be a non-empty one-dimensional array")
-    if np.any(~np.isfinite(array)):
-        raise ValueError(f"{name} must contain only finite values")
-    return array.copy()
-
-
 def _phase_type_inputs(
     initial_probabilities: ArrayLike,
     subgenerator: ArrayLike,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    initial = _finite_1d(initial_probabilities, "initial_probabilities")
+    initial = _copy_finite_vector(initial_probabilities, "initial_probabilities")
     if np.any(initial < 0.0):
         raise ValueError("initial_probabilities must be non-negative")
     if not np.isclose(float(initial.sum()), 1.0, rtol=0.0, atol=1e-10):
         raise ValueError("initial_probabilities must sum to one")
 
-    matrix = np.asarray(subgenerator, dtype=float)
-    if matrix.ndim != 2 or matrix.shape[0] != matrix.shape[1] or matrix.shape[0] == 0:
-        raise ValueError("subgenerator must be a non-empty square matrix")
+    matrix = _square_matrix(subgenerator, "subgenerator")
     if matrix.shape[0] != initial.size:
         raise ValueError("initial_probabilities and subgenerator dimensions must match")
-    if np.any(~np.isfinite(matrix)):
-        raise ValueError("subgenerator must contain only finite values")
 
     diagonal = np.diag(matrix)
     if np.any(diagonal >= 0.0):
@@ -109,21 +67,17 @@ def _matrix_exponential_inputs(
     *,
     normalize: bool,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
-    initial = _finite_1d(initial_vector, "initial_vector")
-    generator = np.asarray(matrix, dtype=float)
-    if generator.ndim != 2 or generator.shape[0] != generator.shape[1] or generator.shape[0] == 0:
-        raise ValueError("matrix must be a non-empty square matrix")
+    initial = _copy_finite_vector(initial_vector, "initial_vector")
+    generator = _square_matrix(matrix, "matrix")
     if generator.shape[0] != initial.size:
         raise ValueError("initial_vector and matrix dimensions must match")
-    if np.any(~np.isfinite(generator)):
-        raise ValueError("matrix must contain only finite values")
     if np.max(np.real(linalg.eigvals(generator))) >= 0.0:
         raise ValueError("matrix must have negative spectral abscissa")
 
     if exit_vector is None:
         exits = -generator @ np.ones(initial.size, dtype=float)
     else:
-        exits = _finite_1d(exit_vector, "exit_vector")
+        exits = _copy_finite_vector(exit_vector, "exit_vector")
         if exits.shape != initial.shape:
             raise ValueError("exit_vector and initial_vector dimensions must match")
 
@@ -145,7 +99,7 @@ def _sample_phase_type(
     rng: np.random.Generator,
     n: int,
 ) -> np.ndarray:
-    size = _sample_size(n)
+    size = _nonnegative_int(n)
     samples = np.zeros(size, dtype=float)
     rates = -np.diag(subgenerator)
     transition_rates = np.maximum(subgenerator.copy(), 0.0)
@@ -220,7 +174,7 @@ class ClaimDistribution:
     def sample(self, n: int = 1, rng: np.random.Generator | None = None) -> np.ndarray:
         """Draw ``n`` non-negative claim sizes."""
 
-        size = _sample_size(n)
+        size = _nonnegative_int(n)
         generator = np.random.default_rng() if rng is None else rng
         values = np.asarray(self.sampler(generator, size), dtype=float).reshape(-1)
         if values.size != size:
@@ -276,6 +230,16 @@ class ClaimDistribution:
         return self.mgf(-argument)
 
 
+def _scipy_claim(frozen, **parameters) -> ClaimDistribution:
+    """Bind the same argument checks and tail-safe survival function to each SciPy law."""
+    return ClaimDistribution(
+        **parameters,
+        cdf_function=lambda x: frozen.cdf(_as_float_array(x)),
+        survival_function=lambda x: frozen.sf(_as_float_array(x)),
+        pdf_function=lambda x: frozen.pdf(_as_float_array(x)),
+    )
+
+
 def exponential(rate: float) -> ClaimDistribution:
     """Exponential claim sizes with density ``rate * exp(-rate*x)``."""
 
@@ -285,14 +249,13 @@ def exponential(rate: float) -> ClaimDistribution:
     def sampler(rng: np.random.Generator, n: int) -> np.ndarray:
         return rng.exponential(scale=1.0 / rate, size=n)
 
-    return ClaimDistribution(
+    return _scipy_claim(
+        frozen,
         name="exponential",
         mean_value=1.0 / rate,
         variance_value=1.0 / rate**2,
         sampler=sampler,
-        cdf_function=lambda x: frozen.cdf(_as_array(x)),
-        survival_function=lambda x: frozen.sf(_as_array(x)),
-        pdf_function=lambda x: frozen.pdf(_as_array(x)),
+
         mgf_function=lambda t: rate / (rate - t) if t < rate else np.inf,
         laplace_function=lambda s: rate / (rate + s),
         metadata={"rate": float(rate)},
@@ -314,20 +277,26 @@ def gamma(shape: float, rate: float | None = None, scale: float | None = None) -
     def sampler(rng: np.random.Generator, n: int) -> np.ndarray:
         return rng.gamma(shape=shape, scale=scale_value, size=n)
 
-    return ClaimDistribution(
+    return _scipy_claim(
+        frozen,
         name="gamma",
         mean_value=shape * scale_value,
         variance_value=shape * scale_value**2,
         sampler=sampler,
-        cdf_function=lambda x: frozen.cdf(_as_array(x)),
-        survival_function=lambda x: frozen.sf(_as_array(x)),
-        pdf_function=lambda x: frozen.pdf(_as_array(x)),
+
         mgf_function=lambda t: (1.0 - scale_value * t) ** (-shape)
         if t < 1.0 / scale_value
         else np.inf,
         laplace_function=lambda s: (1.0 + scale_value * s) ** (-shape),
         metadata={"shape": float(shape), "scale": scale_value},
     )
+
+
+def _gamma_parameters(law: ClaimDistribution, scale: float = 1.0) -> tuple[float, float]:
+    shape = float(law.metadata["shape"])
+    if "scale" in law.metadata:
+        return shape, scale * float(law.metadata["scale"])
+    return shape, scale / float(law.metadata["rate"])
 
 
 def erlang(shape: int, rate: float) -> ClaimDistribution:
@@ -360,8 +329,8 @@ def deterministic(value: float) -> ClaimDistribution:
         mean_value=float(value),
         variance_value=0.0,
         sampler=sampler,
-        cdf_function=lambda x: (_as_array(x) >= value).astype(float),
-        survival_function=lambda x: (_as_array(x) < value).astype(float),
+        cdf_function=lambda x: (_as_float_array(x) >= value).astype(float),
+        survival_function=lambda x: (_as_float_array(x) < value).astype(float),
         mgf_function=lambda t: float(np.exp(t * value)),
         laplace_function=lambda s: float(np.exp(-s * value)),
         metadata={"value": float(value)},
@@ -371,13 +340,13 @@ def deterministic(value: float) -> ClaimDistribution:
 def mixture_exponential(rates: ArrayLike, weights: ArrayLike | None = None) -> ClaimDistribution:
     """Hyperexponential mixture with component rates and probabilities."""
 
-    rate_array = _finite_1d(rates, "rates")
+    rate_array = _copy_finite_vector(rates, "rates")
     if np.any(rate_array <= 0):
         raise ValueError("all rates must be positive")
     if weights is None:
         weight_array = np.full(rate_array.size, 1.0 / rate_array.size)
     else:
-        weight_array = _finite_1d(weights, "weights")
+        weight_array = _copy_finite_vector(weights, "weights")
     if rate_array.shape != weight_array.shape:
         raise ValueError("rates and weights must have the same shape")
     total_weight = float(weight_array.sum())
@@ -393,7 +362,7 @@ def mixture_exponential(rates: ArrayLike, weights: ArrayLike | None = None) -> C
         return rng.exponential(scale=1.0 / rate_array[idx])
 
     def survival(x: ArrayLike) -> np.ndarray:
-        arr = _as_array(x)
+        arr = _as_float_array(x)
         clipped = np.maximum(arr, 0.0)
         values = np.sum(
             weight_array[:, None] * np.exp(-rate_array[:, None] * clipped.ravel()),
@@ -402,7 +371,7 @@ def mixture_exponential(rates: ArrayLike, weights: ArrayLike | None = None) -> C
         return np.where(arr < 0, 1.0, values)
 
     def pdf(x: ArrayLike) -> np.ndarray:
-        arr = _as_array(x)
+        arr = _as_float_array(x)
         flat = arr.ravel()
         density = np.zeros_like(flat, dtype=float)
         mask = flat >= 0
@@ -433,6 +402,50 @@ def mixture_exponential(rates: ArrayLike, weights: ArrayLike | None = None) -> C
     )
 
 
+def _matrix_kernel(
+    x: ArrayLike, initial: np.ndarray, matrix: np.ndarray, vector: np.ndarray
+) -> np.ndarray:
+    """Evaluate alpha exp(T x) v on the finite non-negative part of an arbitrary grid."""
+    values = _as_float_array(x)
+    flat = values.ravel()
+    result = np.zeros_like(flat)
+    for i in np.flatnonzero(np.isfinite(flat) & (flat >= 0.0)):
+        result[i] = initial @ linalg.expm(matrix * flat[i]) @ vector
+    return result.reshape(values.shape)
+
+
+class _MatrixLaw:
+    """Common PH/ME kernels; only PH has a direct probabilistic sampler."""
+
+    def __init__(self, initial, matrix, exits, tail):
+        self.initial, self.matrix, self.exits, self.tail = initial, matrix, exits, tail
+        self.spectral_bound = float(-np.max(np.real(linalg.eigvals(matrix))))
+        first = linalg.solve(-matrix, tail, assume_a="gen")
+        self.mean = float(initial @ first)
+        second = float(2.0 * initial @ linalg.solve(-matrix, first, assume_a="gen"))
+        self.variance = max(second - self.mean**2, 0.0)
+
+    def survival(self, x: ArrayLike) -> np.ndarray:
+        values = _matrix_kernel(x, self.initial, self.matrix, self.tail)
+        return np.where(np.asarray(x, dtype=float) < 0.0, 1.0, np.clip(values, 0.0, 1.0))
+
+    def cdf(self, x: ArrayLike) -> np.ndarray:
+        return 1.0 - self.survival(x)
+
+    def raw_pdf(self, x: ArrayLike) -> np.ndarray:
+        return _matrix_kernel(x, self.initial, self.matrix, self.exits)
+
+    def pdf(self, x: ArrayLike) -> np.ndarray:
+        return np.maximum(self.raw_pdf(x), 0.0)
+
+    def mgf(self, t: float) -> float:
+        return np.inf if t >= self.spectral_bound else self.laplace(-t)
+
+    def laplace(self, s: float) -> float:
+        system = s * np.eye(self.initial.size) - self.matrix
+        return float(self.initial @ linalg.solve(system, self.exits, assume_a="gen"))
+
+
 def phase_type(initial_probabilities: ArrayLike, subgenerator: ArrayLike) -> ClaimDistribution:
     """Continuous phase-type severity distribution.
 
@@ -442,66 +455,26 @@ def phase_type(initial_probabilities: ArrayLike, subgenerator: ArrayLike) -> Cla
     """
 
     initial, matrix, exit_rates = _phase_type_inputs(initial_probabilities, subgenerator)
-    dimension = initial.size
-    ones = np.ones(dimension, dtype=float)
-    minus_generator = -matrix
-    first = linalg.solve(minus_generator, ones, assume_a="gen")
-    mean_value = float(initial @ first)
-    second = float(2.0 * initial @ linalg.solve(minus_generator, first, assume_a="gen"))
-    variance = max(second - mean_value**2, 0.0)
-    spectral_bound = float(-np.max(np.real(linalg.eigvals(matrix))))
-
-    def survival(x: ArrayLike) -> np.ndarray:
-        values = _as_array(x)
-        flat = values.ravel()
-        result = np.zeros_like(flat, dtype=float)
-        result[flat < 0.0] = 1.0
-        finite = np.isfinite(flat) & (flat >= 0.0)
-        for index in np.where(finite)[0]:
-            result[index] = float(initial @ linalg.expm(matrix * flat[index]) @ ones)
-        return np.clip(result.reshape(values.shape), 0.0, 1.0)
-
-    def cdf(x: ArrayLike) -> np.ndarray:
-        values = _as_array(x)
-        return np.where(values < 0.0, 0.0, 1.0 - survival(values))
-
-    def pdf(x: ArrayLike) -> np.ndarray:
-        values = _as_array(x)
-        flat = values.ravel()
-        result = np.zeros_like(flat, dtype=float)
-        finite = np.isfinite(flat) & (flat >= 0.0)
-        for index in np.where(finite)[0]:
-            result[index] = float(initial @ linalg.expm(matrix * flat[index]) @ exit_rates)
-        return np.maximum(result.reshape(values.shape), 0.0)
-
-    def mgf(t: float) -> float:
-        if t >= spectral_bound:
-            return np.inf
-        system = -t * np.eye(dimension) - matrix
-        return float(initial @ linalg.solve(system, exit_rates, assume_a="gen"))
-
-    def laplace(s: float) -> float:
-        system = s * np.eye(dimension) - matrix
-        return float(initial @ linalg.solve(system, exit_rates, assume_a="gen"))
+    law = _MatrixLaw(initial, matrix, exit_rates, np.ones(initial.size))
 
     def sampler(rng: np.random.Generator, n: int) -> np.ndarray:
         return _sample_phase_type(initial, matrix, exit_rates, rng, n)
 
     return ClaimDistribution(
         name="phase_type",
-        mean_value=mean_value,
-        variance_value=variance,
+        mean_value=law.mean,
+        variance_value=law.variance,
         sampler=sampler,
-        cdf_function=cdf,
-        survival_function=survival,
-        pdf_function=pdf,
-        mgf_function=mgf,
-        laplace_function=laplace,
+        cdf_function=law.cdf,
+        survival_function=law.survival,
+        pdf_function=law.pdf,
+        mgf_function=law.mgf,
+        laplace_function=law.laplace,
         metadata={
             "initial_probabilities": initial.copy(),
             "subgenerator": matrix.copy(),
             "exit_rates": exit_rates.copy(),
-            "spectral_bound": spectral_bound,
+            "spectral_bound": law.spectral_bound,
         },
     )
 
@@ -529,60 +502,17 @@ def matrix_exponential(
         exit_vector,
         normalize=normalize,
     )
-    dimension = initial.size
-    minus_generator = -generator
-    first = linalg.solve(minus_generator, linalg.solve(minus_generator, exits, assume_a="gen"))
-    mean_value = float(initial @ first)
-    second_vector = 2.0 * linalg.solve(minus_generator, first, assume_a="gen")
-    second = float(initial @ second_vector)
-    variance = max(second - mean_value**2, 0.0)
-    spectral_bound = float(-np.max(np.real(linalg.eigvals(generator))))
-    tail_vector = linalg.solve(minus_generator, exits, assume_a="gen")
-
-    def survival(x: ArrayLike) -> np.ndarray:
-        values = _as_array(x)
-        flat = values.ravel()
-        result = np.zeros_like(flat, dtype=float)
-        result[flat < 0.0] = 1.0
-        finite = np.isfinite(flat) & (flat >= 0.0)
-        for index in np.where(finite)[0]:
-            result[index] = float(initial @ linalg.expm(generator * flat[index]) @ tail_vector)
-        return np.clip(result.reshape(values.shape), 0.0, 1.0)
-
-    def cdf(x: ArrayLike) -> np.ndarray:
-        values = _as_array(x)
-        return np.where(values < 0.0, 0.0, 1.0 - survival(values))
-
-    def raw_pdf(x: ArrayLike) -> np.ndarray:
-        values = _as_array(x)
-        flat = values.ravel()
-        result = np.zeros_like(flat, dtype=float)
-        finite = np.isfinite(flat) & (flat >= 0.0)
-        for index in np.where(finite)[0]:
-            result[index] = float(initial @ linalg.expm(generator * flat[index]) @ exits)
-        return result.reshape(values.shape)
-
-    def pdf(x: ArrayLike) -> np.ndarray:
-        return np.maximum(raw_pdf(x), 0.0)
-
-    def mgf(t: float) -> float:
-        if t >= spectral_bound:
-            return np.inf
-        system = -t * np.eye(dimension) - generator
-        return float(initial @ linalg.solve(system, exits, assume_a="gen"))
-
-    def laplace(s: float) -> float:
-        system = s * np.eye(dimension) - generator
-        return float(initial @ linalg.solve(system, exits, assume_a="gen"))
+    tail = linalg.solve(-generator, exits, assume_a="gen")
+    law = _MatrixLaw(initial, generator, exits, tail)
 
     if validate_density:
-        n_grid = _sample_size(grid_size)
+        n_grid = _nonnegative_int(grid_size)
         if n_grid < 5:
             raise ValueError("grid_size must be at least five")
-        upper = max(10.0 * mean_value, 10.0 / spectral_bound)
+        upper = max(10.0 * law.mean, 10.0 / law.spectral_bound)
         grid = np.linspace(0.0, upper, n_grid)
-        density_values = raw_pdf(grid)
-        survival_values = survival(grid)
+        density_values = law.raw_pdf(grid)
+        survival_values = law.survival(grid)
         if np.any(density_values < -1e-10):
             raise ValueError("matrix-exponential density is negative on the validation grid")
         if np.any(np.diff(survival_values) > 1e-8):
@@ -593,20 +523,20 @@ def matrix_exponential(
 
     return ClaimDistribution(
         name="matrix_exponential",
-        mean_value=mean_value,
-        variance_value=variance,
+        mean_value=law.mean,
+        variance_value=law.variance,
         sampler=sampler,
-        cdf_function=cdf,
-        survival_function=survival,
-        pdf_function=pdf,
-        mgf_function=mgf,
-        laplace_function=laplace,
+        cdf_function=law.cdf,
+        survival_function=law.survival,
+        pdf_function=law.pdf,
+        mgf_function=law.mgf,
+        laplace_function=law.laplace,
         metadata={
             "initial_vector": initial.copy(),
             "matrix": generator.copy(),
             "exit_vector": exits.copy(),
             "normalization_constant": mass,
-            "spectral_bound": spectral_bound,
+            "spectral_bound": law.spectral_bound,
         },
     )
 
@@ -623,14 +553,13 @@ def pareto(shape: float, scale: float) -> ClaimDistribution:
     def sampler(rng: np.random.Generator, n: int) -> np.ndarray:
         return scale * (1.0 + rng.pareto(shape, size=n))
 
-    return ClaimDistribution(
+    return _scipy_claim(
+        frozen,
         name="pareto",
         mean_value=float(mean_value),
         variance_value=None if variance is None else float(variance),
         sampler=sampler,
-        cdf_function=lambda x: frozen.cdf(_as_array(x)),
-        survival_function=lambda x: frozen.sf(_as_array(x)),
-        pdf_function=lambda x: frozen.pdf(_as_array(x)),
+
         mgf_function=None,
         laplace_function=None,
         metadata={"shape": float(shape), "scale": float(scale)},
@@ -649,14 +578,13 @@ def lomax(shape: float, scale: float) -> ClaimDistribution:
     def sampler(rng: np.random.Generator, n: int) -> np.ndarray:
         return scale * rng.pareto(shape, size=n)
 
-    return ClaimDistribution(
+    return _scipy_claim(
+        frozen,
         name="lomax",
         mean_value=float(mean_value),
         variance_value=None if variance is None else float(variance),
         sampler=sampler,
-        cdf_function=lambda x: frozen.cdf(_as_array(x)),
-        survival_function=lambda x: frozen.sf(_as_array(x)),
-        pdf_function=lambda x: frozen.pdf(_as_array(x)),
+
         mgf_function=None,
         laplace_function=None,
         metadata={"shape": float(shape), "scale": float(scale)},
@@ -675,14 +603,13 @@ def lognormal(meanlog: float, sdlog: float) -> ClaimDistribution:
     def sampler(rng: np.random.Generator, n: int) -> np.ndarray:
         return rng.lognormal(mean=meanlog, sigma=sdlog, size=n)
 
-    return ClaimDistribution(
+    return _scipy_claim(
+        frozen,
         name="lognormal",
         mean_value=mean_value,
         variance_value=variance,
         sampler=sampler,
-        cdf_function=lambda x: frozen.cdf(_as_array(x)),
-        survival_function=lambda x: frozen.sf(_as_array(x)),
-        pdf_function=lambda x: frozen.pdf(_as_array(x)),
+
         mgf_function=None,
         laplace_function=None,
         metadata={"meanlog": float(meanlog), "sdlog": float(sdlog)},
@@ -699,14 +626,13 @@ def weibull(shape: float, scale: float) -> ClaimDistribution:
     def sampler(rng: np.random.Generator, n: int) -> np.ndarray:
         return scale * rng.weibull(shape, size=n)
 
-    return ClaimDistribution(
+    return _scipy_claim(
+        frozen,
         name="weibull",
         mean_value=float(frozen.mean()),
         variance_value=float(frozen.var()),
         sampler=sampler,
-        cdf_function=lambda x: frozen.cdf(_as_array(x)),
-        survival_function=lambda x: frozen.sf(_as_array(x)),
-        pdf_function=lambda x: frozen.pdf(_as_array(x)),
+
         mgf_function=None,
         laplace_function=None,
         metadata={"shape": float(shape), "scale": float(scale)},
@@ -716,7 +642,7 @@ def weibull(shape: float, scale: float) -> ClaimDistribution:
 def empirical(data: ArrayLike) -> ClaimDistribution:
     """Empirical claim distribution with sampling from observed severities."""
 
-    values = _finite_1d(data, "data")
+    values = _copy_finite_vector(data, "data")
     if np.any(values < 0):
         raise ValueError("claim data must be non-negative")
     sorted_values = np.sort(values)
@@ -725,7 +651,7 @@ def empirical(data: ArrayLike) -> ClaimDistribution:
         return rng.choice(values, size=n, replace=True)
 
     def cdf(x: ArrayLike) -> np.ndarray:
-        arr = _as_array(x)
+        arr = _as_float_array(x)
         return np.searchsorted(sorted_values, arr, side="right") / sorted_values.size
 
     return ClaimDistribution(
@@ -759,13 +685,12 @@ def scipy_distribution(name: str, **params: Any) -> ClaimDistribution:
     def sampler(rng: np.random.Generator, n: int) -> np.ndarray:
         return frozen.rvs(size=n, random_state=rng)
 
-    return ClaimDistribution(
+    return _scipy_claim(
+        frozen,
         name=name,
         mean_value=float(frozen.mean()),
         variance_value=None if np.isnan(variance) else variance,
         sampler=sampler,
-        cdf_function=lambda x: frozen.cdf(_as_array(x)),
-        survival_function=lambda x: frozen.sf(_as_array(x)),
-        pdf_function=lambda x: frozen.pdf(_as_array(x)),
+
         metadata=dict(params),
     )

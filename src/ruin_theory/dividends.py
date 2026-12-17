@@ -10,8 +10,16 @@ import numpy as np
 from numpy.typing import ArrayLike
 from scipy import integrate
 
+from ._numeric import (
+    _maybe_scalar,
+    _nonnegative_array,
+    _nonnegative_float,
+    _positive_float,
+    _probability,
+)
 from .distributions import ClaimDistribution
 from .interest import win_first_probability_exponential_interest_force
+from .results import _standard_error
 
 
 DividendMeanConvention = Literal["renewal", "loisel"]
@@ -76,40 +84,6 @@ class BarrierDividendEstimate:
     n_simulations: int
     horizon: float
     barrier: float
-
-
-def _positive_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result <= 0.0:
-        raise ValueError(f"{name} must be finite and positive")
-    return result
-
-
-def _nonnegative_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result < 0.0:
-        raise ValueError(f"{name} must be finite and non-negative")
-    return result
-
-
-def _probability(value: float, name: str, *, strict_upper: bool = False) -> float:
-    result = float(value)
-    upper_ok = result < 1.0 if strict_upper else result <= 1.0
-    if not np.isfinite(result) or result < 0.0 or not upper_ok:
-        interval = "[0, 1)" if strict_upper else "[0, 1]"
-        raise ValueError(f"{name} must lie in {interval}")
-    return result
-
-
-def _nonnegative_array(values: ArrayLike, name: str) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if not np.all(np.isfinite(array)) or np.any(array < 0.0):
-        raise ValueError(f"{name} must contain finite non-negative values")
-    return array
-
-
-def _maybe_scalar(values: np.ndarray, original: ArrayLike) -> float | np.ndarray:
-    return float(values) if np.asarray(original).ndim == 0 else values
 
 
 def _horizon_value(horizon: float) -> float:
@@ -196,7 +170,7 @@ def barrier_dividend_period_count_pmf(
     continuation = _probability(
         continuation_probability,
         "continuation_probability",
-        strict_upper=True,
+        include_one=False,
     )
     pmf = np.zeros(maximum + 1, dtype=float)
     pmf[0] = 1.0 - hit
@@ -221,7 +195,7 @@ def expected_cumulative_barrier_dividends(
     continuation = _probability(
         continuation_probability,
         "continuation_probability",
-        strict_upper=True,
+        include_one=False,
     )
     period_mean = barrier_dividend_payment_mean(
         claim_arrival_rate=claim_arrival_rate,
@@ -250,7 +224,7 @@ def barrier_dividend_compound_geometric_cdf(
     continuation = _probability(
         continuation_probability,
         "continuation_probability",
-        strict_upper=True,
+        include_one=False,
     )
     arrival = _positive_float(claim_arrival_rate, "claim_arrival_rate")
     rate = _nonnegative_float(dividend_rate, "dividend_rate")
@@ -560,7 +534,7 @@ def estimate_barrier_dividends(
             ruin_times[index] = path.ruin_time
 
     mean = float(np.mean(totals))
-    standard_error = 0.0 if n_paths == 1 else float(np.std(totals, ddof=1) / math.sqrt(n_paths))
+    standard_error = _standard_error(totals)
     return BarrierDividendEstimate(
         total_dividends=totals,
         ruin_times=ruin_times,

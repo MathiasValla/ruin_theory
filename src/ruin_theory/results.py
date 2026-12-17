@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import math
 
 import numpy as np
+from scipy import stats
 
 
 @dataclass(frozen=True)
@@ -97,6 +99,56 @@ class RuinEstimate:
         if finite.size == 0:
             return float("inf")
         return float(np.mean(finite))
+
+
+def _standard_error(values: np.ndarray) -> float:
+    return 0.0 if values.size == 1 else float(np.std(values, ddof=1) / math.sqrt(values.size))
+
+
+def _validate_interval(ci_level: float, ci_method: str) -> str:
+    if not 0.0 < ci_level < 1.0:
+        raise ValueError("ci_level must lie in (0, 1)")
+    method = ci_method.lower()
+    if method not in {"wilson", "normal"}:
+        raise ValueError("ci_method must be 'wilson' or 'normal'")
+    return method
+
+
+def _ruin_estimate_from_flags(
+    ruined: np.ndarray,
+    ruin_times: np.ndarray,
+    *,
+    horizon: float,
+    ci_level: float,
+    ci_method: str,
+) -> RuinEstimate:
+    n = ruined.size
+    probability = float(np.mean(ruined))
+    standard_error = math.sqrt(max(probability * (1.0 - probability), 0.0) / n)
+    z = float(stats.norm.ppf(0.5 + ci_level / 2.0))
+    if ci_method == "wilson":
+        denominator = 1.0 + z**2 / n
+        center = (probability + z**2 / (2.0 * n)) / denominator
+        half_width = (
+            z
+            * math.sqrt(probability * (1.0 - probability) / n + z**2 / (4.0 * n**2))
+            / denominator
+        )
+        ci_low = max(0.0, center - half_width)
+        ci_high = min(1.0, center + half_width)
+    else:
+        ci_low = max(0.0, probability - z * standard_error)
+        ci_high = min(1.0, probability + z * standard_error)
+    return RuinEstimate(
+        probability=probability,
+        standard_error=standard_error,
+        ci_low=float(ci_low),
+        ci_high=float(ci_high),
+        n_simulations=int(n),
+        horizon=float(horizon),
+        ruin_times=ruin_times,
+        ci_method=ci_method,
+    )
 
 
 @dataclass(frozen=True)

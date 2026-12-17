@@ -10,24 +10,11 @@ import numpy as np
 from numpy.typing import ArrayLike
 from scipy import optimize
 
+from ._numeric import _nonnegative_float, _positive_float
 from .distributions import ClaimDistribution
 
 
 FloatFunction = Callable[[float], float]
-
-
-def _positive_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result <= 0.0:
-        raise ValueError(f"{name} must be finite and positive")
-    return result
-
-
-def _nonnegative_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result < 0.0:
-        raise ValueError(f"{name} must be finite and non-negative")
-    return result
 
 
 def _call_or_value(value: float | FloatFunction, x: float) -> float:

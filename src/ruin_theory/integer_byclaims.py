@@ -3,64 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import math
-import operator
 
 import numpy as np
-from scipy import stats
 
-from .distributions import ClaimDistribution
-from .results import RuinEstimate
-
-
-def _rng(seed: int | None | np.random.Generator) -> np.random.Generator:
-    if isinstance(seed, np.random.Generator):
-        return seed
-    return np.random.default_rng(seed)
-
-
-def _finite_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result):
-        raise ValueError(f"{name} must be finite")
-    return result
-
-
-def _nonnegative_float(value: float, name: str) -> float:
-    result = _finite_float(value, name)
-    if result < 0.0:
-        raise ValueError(f"{name} must be non-negative")
-    return result
-
-
-def _probability(value: float, name: str) -> float:
-    result = _finite_float(value, name)
-    if not 0.0 <= result <= 1.0:
-        raise ValueError(f"{name} must lie in [0, 1]")
-    return result
-
-
-def _positive_int(value: int, name: str) -> int:
-    try:
-        result = operator.index(value)
-    except TypeError as exc:
-        raise TypeError(f"{name} must be an integer") from exc
-    if result <= 0:
-        raise ValueError(f"{name} must be positive")
-    return result
-
-
-def _nonnegative_vector(values: object, name: str, size: int | None = None) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if array.ndim != 1:
-        raise ValueError(f"{name} must be one-dimensional")
-    if size is not None and array.size != size:
-        raise ValueError(f"{name} must contain {size} values")
-    if array.size == 0:
-        raise ValueError(f"{name} must contain at least one value")
-    if np.any(~np.isfinite(array)) or np.any(array < 0.0):
-        raise ValueError(f"{name} must contain finite non-negative values")
-    return array
+from ._numeric import (
+    _aggregate_by_counts,
+    _as_1d_nonnegative,
+    _finite_float,
+    _nonnegative_float,
+    _positive_int,
+    _probability,
+)
+from .distributions import ClaimDistribution, _gamma_parameters
+from .results import (
+    RuinEstimate,
+    _ruin_estimate_from_flags,
+    _validate_interval,
+)
 
 
 def _claim_distributions(
@@ -216,8 +175,8 @@ class BINARByClaimModel:
             "premium_per_period",
             _nonnegative_float(self.premium_per_period, "premium_per_period"),
         )
-        primary_means = _nonnegative_vector(self.primary_count_means, "primary_count_means", 2)
-        initial_means = _nonnegative_vector(self.initial_byclaim_means, "initial_byclaim_means", 2)
+        primary_means = _as_1d_nonnegative(self.primary_count_means, "primary_count_means", 2)
+        initial_means = _as_1d_nonnegative(self.initial_byclaim_means, "initial_byclaim_means", 2)
         matrix = np.asarray(self.reproduction_matrix, dtype=float)
         if matrix.shape != (2, 2):
             raise ValueError("reproduction_matrix must have shape (2, 2)")
@@ -305,12 +264,7 @@ def _compound_sums(
         result[positive] = rng.gamma(shape=integer_counts[positive], scale=1.0 / rate)
         return result
     if distribution.name in {"gamma", "erlang"}:
-        shape = float(distribution.metadata["shape"])
-        scale = (
-            float(distribution.metadata["scale"])
-            if "scale" in distribution.metadata
-            else 1.0 / float(distribution.metadata["rate"])
-        )
+        shape, scale = _gamma_parameters(distribution)
         result[positive] = rng.gamma(shape=integer_counts[positive] * shape, scale=scale)
         return result
 
@@ -320,59 +274,32 @@ def _compound_sums(
         raise ValueError("claim distribution must return one value per sampled claim")
     if np.any(~np.isfinite(samples)) or np.any(samples < 0.0):
         raise ValueError("claim severities must be finite and non-negative")
-    starts = np.r_[0, np.cumsum(integer_counts[:-1])]
-    result[positive] = np.add.reduceat(samples, starts[positive])
-    return result
+    return _aggregate_by_counts(samples, integer_counts)
 
 
-def _sample_initial_counts(
+def _sample_counts(
     model: INARByClaimModel | BINARByClaimModel,
     n_paths: int,
     rng: np.random.Generator,
+    previous: np.ndarray | None,
 ) -> tuple[np.ndarray, np.ndarray]:
+    # Draw primaries before the first ancestors to preserve seeded trajectories.
     if isinstance(model, INARByClaimModel):
         primary = rng.poisson(model.primary_count_mean, size=(n_paths, 1))
-        ancestors = rng.poisson(model.initial_byclaim_mean, size=n_paths)
-        byclaims = rng.binomial(ancestors, model.reproduction).reshape(n_paths, 1) + primary
-        return primary.astype(int, copy=False), byclaims.astype(int, copy=False)
-
-    primary_means = np.asarray(model.primary_count_means, dtype=float)
-    primary = rng.poisson(primary_means, size=(n_paths, 2))
-    ancestors = rng.poisson(np.asarray(model.initial_byclaim_means, dtype=float), size=(n_paths, 2))
-    matrix = model.reproduction_array()
-    byclaims = np.empty((n_paths, 2), dtype=int)
-    for target in range(2):
-        byclaims[:, target] = primary[:, target]
-        for source in range(2):
-            byclaims[:, target] += rng.binomial(ancestors[:, source], matrix[target, source])
-    return primary.astype(int, copy=False), byclaims.astype(int, copy=False)
-
-
-def _sample_next_counts(
-    model: INARByClaimModel | BINARByClaimModel,
-    previous_byclaims: np.ndarray,
-    rng: np.random.Generator,
-) -> tuple[np.ndarray, np.ndarray]:
-    n_paths = previous_byclaims.shape[0]
-    if isinstance(model, INARByClaimModel):
-        primary = rng.poisson(model.primary_count_mean, size=(n_paths, 1))
-        byclaims = (
-            rng.binomial(previous_byclaims[:, 0], model.reproduction).reshape(n_paths, 1)
-            + primary
+        ancestors = (
+            rng.poisson(model.initial_byclaim_mean, size=n_paths)
+            if previous is None else previous[:, 0]
         )
-        return primary.astype(int, copy=False), byclaims.astype(int, copy=False)
-
-    primary_means = np.asarray(model.primary_count_means, dtype=float)
-    primary = rng.poisson(primary_means, size=(n_paths, 2))
-    matrix = model.reproduction_array()
-    byclaims = np.empty((n_paths, 2), dtype=int)
-    for target in range(2):
-        byclaims[:, target] = primary[:, target]
-        for source in range(2):
-            byclaims[:, target] += rng.binomial(
-                previous_byclaims[:, source],
-                matrix[target, source],
-            )
+        byclaims = rng.binomial(ancestors, model.reproduction).reshape(n_paths, 1) + primary
+    else:
+        primary = rng.poisson(model.primary_count_means, size=(n_paths, 2))
+        if previous is None:
+            previous = rng.poisson(model.initial_byclaim_means, size=(n_paths, 2))
+        matrix = model.reproduction_array()
+        byclaims = primary.copy()
+        for target in range(2):
+            for source in range(2):
+                byclaims[:, target] += rng.binomial(previous[:, source], matrix[target, source])
     return primary.astype(int, copy=False), byclaims.astype(int, copy=False)
 
 
@@ -398,12 +325,10 @@ def _total_losses_by_type(
     return total
 
 
-def _ruined(values: np.ndarray, threshold: float, inclusive: bool) -> np.ndarray:
+def _ruined(
+    values: float | np.ndarray, threshold: float, inclusive: bool
+) -> bool | np.ndarray:
     return values <= threshold if inclusive else values < threshold
-
-
-def _ruined_scalar(value: float, threshold: float, inclusive: bool) -> bool:
-    return value <= threshold if inclusive else value < threshold
 
 
 def simulate_integer_byclaim_path(
@@ -419,7 +344,7 @@ def simulate_integer_byclaim_path(
 
     period_count = _positive_int(periods, "periods")
     threshold = _finite_float(ruin_threshold, "ruin_threshold")
-    rng = _rng(seed)
+    rng = np.random.default_rng(seed)
     reserves = [float(model.initial_capital)]
     primary_counts: list[np.ndarray] = []
     byclaim_counts: list[np.ndarray] = []
@@ -429,11 +354,7 @@ def simulate_integer_byclaim_path(
     ruin_time: int | None = None
 
     for period in range(period_count):
-        if period == 0:
-            primary, byclaims = _sample_initial_counts(model, 1, rng)
-        else:
-            assert previous_byclaims is not None
-            primary, byclaims = _sample_next_counts(model, previous_byclaims, rng)
+        primary, byclaims = _sample_counts(model, 1, rng, previous_byclaims)
         previous_byclaims = byclaims
         primary_loss = _losses_by_type(model.primary_distributions, primary, rng)
         byclaim_loss = _losses_by_type(model.byclaim_distributions, byclaims, rng)
@@ -448,7 +369,7 @@ def simulate_integer_byclaim_path(
         primary_losses.append(primary_loss[0].copy())
         byclaim_losses.append(byclaim_loss[0].copy())
         reserves.append(float(reserve))
-        if ruin_time is None and _ruined_scalar(reserve, threshold, ruin_inclusive):
+        if ruin_time is None and _ruined(reserve, threshold, ruin_inclusive):
             ruin_time = period + 1
             if stop_at_ruin:
                 break
@@ -512,6 +433,31 @@ def simulate_binar_byclaim_path(
     )
 
 
+def _simulate_reserves(
+    model: INARByClaimModel | BINARByClaimModel,
+    period_count: int,
+    simulation_count: int,
+    rng: np.random.Generator,
+    *,
+    ruin_times: np.ndarray | None = None,
+    threshold: float = 0.0,
+    inclusive: bool = True,
+) -> np.ndarray:
+    """Track first crossings only when the caller requests ruin times."""
+    reserves = np.full(simulation_count, float(model.initial_capital), dtype=float)
+    previous_byclaims: np.ndarray | None = None
+    for period in range(1, period_count + 1):
+        primary, byclaims = _sample_counts(model, simulation_count, rng, previous_byclaims)
+        previous_byclaims = byclaims
+        reserves += model.premium_per_period
+        reserves -= _total_losses_by_type(model.primary_distributions, primary, rng)
+        reserves -= _total_losses_by_type(model.byclaim_distributions, byclaims, rng)
+        if ruin_times is not None:
+            newly_ruined = np.isinf(ruin_times) & _ruined(reserves, threshold, inclusive)
+            ruin_times[newly_ruined] = period
+    return reserves
+
+
 def simulate_integer_byclaim_terminal_reserves(
     model: INARByClaimModel | BINARByClaimModel,
     periods: int,
@@ -523,20 +469,8 @@ def simulate_integer_byclaim_terminal_reserves(
 
     period_count = _positive_int(periods, "periods")
     simulation_count = _positive_int(n_simulations, "n_simulations")
-    rng = _rng(seed)
-    reserves = np.full(simulation_count, float(model.initial_capital), dtype=float)
-    previous_byclaims: np.ndarray | None = None
-    for period in range(period_count):
-        if period == 0:
-            primary, byclaims = _sample_initial_counts(model, simulation_count, rng)
-        else:
-            assert previous_byclaims is not None
-            primary, byclaims = _sample_next_counts(model, previous_byclaims, rng)
-        previous_byclaims = byclaims
-        reserves += model.premium_per_period
-        reserves -= _total_losses_by_type(model.primary_distributions, primary, rng)
-        reserves -= _total_losses_by_type(model.byclaim_distributions, byclaims, rng)
-    return reserves
+    rng = np.random.default_rng(seed)
+    return _simulate_reserves(model, period_count, simulation_count, rng)
 
 
 def simulate_inar_byclaim_terminal_reserves(
@@ -595,60 +529,16 @@ def estimate_integer_byclaim_ruin_probability(
 
     period_count = _positive_int(periods, "periods")
     simulation_count = _positive_int(n_simulations, "n_simulations")
-    if not 0.0 < ci_level < 1.0:
-        raise ValueError("ci_level must lie in (0, 1)")
-    method = ci_method.lower()
-    if method not in {"wilson", "normal"}:
-        raise ValueError("ci_method must be 'wilson' or 'normal'")
+    method = _validate_interval(ci_level, ci_method)
     threshold = _finite_float(ruin_threshold, "ruin_threshold")
-    rng = _rng(seed)
-    reserves = np.full(simulation_count, float(model.initial_capital), dtype=float)
-    ruined = np.zeros(simulation_count, dtype=bool)
+    rng = np.random.default_rng(seed)
     ruin_times = np.full(simulation_count, np.inf)
-    previous_byclaims: np.ndarray | None = None
-
-    for period in range(period_count):
-        if period == 0:
-            primary, byclaims = _sample_initial_counts(model, simulation_count, rng)
-        else:
-            assert previous_byclaims is not None
-            primary, byclaims = _sample_next_counts(model, previous_byclaims, rng)
-        previous_byclaims = byclaims
-        reserves += model.premium_per_period
-        reserves -= _total_losses_by_type(model.primary_distributions, primary, rng)
-        reserves -= _total_losses_by_type(model.byclaim_distributions, byclaims, rng)
-        newly_ruined = ~ruined & _ruined(reserves, threshold, ruin_inclusive)
-        ruin_times[newly_ruined] = period + 1
-        ruined |= newly_ruined
-
-    probability = float(np.mean(ruined))
-    standard_error = math.sqrt(max(probability * (1.0 - probability), 0.0) / simulation_count)
-    z = float(stats.norm.ppf(0.5 + ci_level / 2.0))
-    if method == "wilson":
-        denominator = 1.0 + z**2 / simulation_count
-        center = (probability + z**2 / (2.0 * simulation_count)) / denominator
-        half_width = (
-            z
-            * math.sqrt(
-                probability * (1.0 - probability) / simulation_count
-                + z**2 / (4.0 * simulation_count**2)
-            )
-            / denominator
-        )
-        ci_low = max(0.0, center - half_width)
-        ci_high = min(1.0, center + half_width)
-    else:
-        ci_low = max(0.0, probability - z * standard_error)
-        ci_high = min(1.0, probability + z * standard_error)
-    return RuinEstimate(
-        probability=probability,
-        standard_error=float(standard_error),
-        ci_low=float(ci_low),
-        ci_high=float(ci_high),
-        n_simulations=simulation_count,
-        horizon=float(period_count),
-        ruin_times=ruin_times,
-        ci_method=method,
+    _simulate_reserves(
+        model, period_count, simulation_count, rng,
+        ruin_times=ruin_times, threshold=threshold, inclusive=ruin_inclusive,
+    )
+    return _ruin_estimate_from_flags(
+        np.isfinite(ruin_times), ruin_times, horizon=period_count, ci_level=ci_level, ci_method=method
     )
 
 

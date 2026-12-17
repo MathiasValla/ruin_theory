@@ -11,6 +11,14 @@ import numpy as np
 from numpy.typing import ArrayLike
 from scipy import linalg, special, stats
 
+from ._numeric import (
+    _as_1d_nonnegative,
+    _nonnegative_float,
+    _positive_float,
+    _positive_integer_value,
+    _square_matrix,
+)
+
 
 Vector = tuple[int, ...]
 VectorPmf = dict[Vector, float]
@@ -26,21 +34,15 @@ class MarkovEnvironment:
     transition_matrix: np.ndarray
 
     def __post_init__(self) -> None:
-        initial = np.asarray(self.initial_distribution, dtype=float)
+        initial = _as_probability_vector(self.initial_distribution, "initial_distribution")
         transition = np.asarray(self.transition_matrix, dtype=float)
-        if initial.ndim != 1 or initial.size == 0:
-            raise ValueError("initial_distribution must be a non-empty vector")
         if transition.shape != (initial.size, initial.size):
             raise ValueError("transition_matrix must be square and match initial_distribution")
-        if np.any(~np.isfinite(initial)) or np.any(initial < 0.0):
-            raise ValueError("initial_distribution must contain finite non-negative values")
         if np.any(~np.isfinite(transition)) or np.any(transition < 0.0):
             raise ValueError("transition_matrix must contain finite non-negative values")
-        if not np.isclose(np.sum(initial), 1.0):
-            raise ValueError("initial_distribution must sum to one")
         if not np.allclose(np.sum(transition, axis=1), 1.0):
             raise ValueError("transition_matrix rows must sum to one")
-        object.__setattr__(self, "initial_distribution", initial / np.sum(initial))
+        object.__setattr__(self, "initial_distribution", initial)
         object.__setattr__(
             self, "transition_matrix", transition / np.sum(transition, axis=1, keepdims=True),
         )
@@ -59,11 +61,7 @@ class CommonShock:
     name: str = "shock"
 
     def __post_init__(self) -> None:
-        intensities = np.asarray(self.intensities, dtype=float)
-        if intensities.ndim != 1 or intensities.size == 0:
-            raise ValueError("intensities must be a non-empty vector")
-        if np.any(~np.isfinite(intensities)) or np.any(intensities < 0.0):
-            raise ValueError("intensities must contain finite non-negative values")
+        intensities = _as_1d_nonnegative(self.intensities, "intensities")
         pmf_sources = (
             (self.claim_pmfs,) if isinstance(self.claim_pmfs, Mapping) else self.claim_pmfs
         )
@@ -127,36 +125,6 @@ class DependenceImpactResult:
         return float(self.difference[-1])
 
 
-def _nonnegative_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result < 0.0:
-        raise ValueError(f"{name} must be finite and non-negative")
-    return result
-
-
-def _positive_float(value: float, name: str) -> float:
-    result = _nonnegative_float(value, name)
-    if result <= 0.0:
-        raise ValueError(f"{name} must be positive")
-    return result
-
-
-def _positive_int(value: int, name: str) -> int:
-    result = int(value)
-    if result != value or result <= 0:
-        raise ValueError(f"{name} must be a positive integer")
-    return result
-
-
-def _as_1d_nonnegative(values: ArrayLike, name: str) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if array.ndim != 1 or array.size == 0:
-        raise ValueError(f"{name} must be a non-empty one-dimensional array")
-    if np.any(~np.isfinite(array)) or np.any(array < 0.0):
-        raise ValueError(f"{name} must contain finite non-negative values")
-    return array
-
-
 def _clean_vector(vector: Sequence[int], name: str) -> Vector:
     cleaned = tuple(int(value) for value in vector)
     if len(cleaned) == 0:
@@ -190,19 +158,28 @@ def _clean_vector_pmf(pmf: Mapping[Sequence[int], float], *, name: str) -> Vecto
     return {vector: probability / total for vector, probability in cleaned.items()}
 
 
+def _as_probability_vector(values: ArrayLike, name: str) -> np.ndarray:
+    vector = _as_1d_nonnegative(values, name)
+    total = vector.sum()
+    if not np.isclose(total, 1.0):
+        raise ValueError(f"{name} must sum to one")
+    return vector / total
+
+
+def _clean_generator(generator: ArrayLike, name: str) -> np.ndarray:
+    matrix = _square_matrix(generator, name)
+    if np.any(matrix - np.diag(np.diag(matrix)) < 0.0):
+        raise ValueError(f"{name} off-diagonal entries must be non-negative")
+    if not np.allclose(np.sum(matrix, axis=1), 0.0):
+        raise ValueError(f"{name} rows must sum to zero")
+    return matrix
+
+
 def transition_matrix_from_generator(generator: ArrayLike, step: float = 1.0) -> np.ndarray:
     """Discretize a continuous-time Markov generator over one inventory step."""
 
-    matrix = np.asarray(generator, dtype=float)
+    matrix = _clean_generator(generator, "generator")
     dt = _positive_float(step, "step")
-    if matrix.ndim != 2 or matrix.shape[0] != matrix.shape[1] or matrix.shape[0] == 0:
-        raise ValueError("generator must be a non-empty square matrix")
-    if np.any(~np.isfinite(matrix)):
-        raise ValueError("generator must contain finite values")
-    if np.any(matrix - np.diag(np.diag(matrix)) < 0.0):
-        raise ValueError("generator off-diagonal entries must be non-negative")
-    if not np.allclose(np.sum(matrix, axis=1), 0.0):
-        raise ValueError("generator rows must sum to zero")
     transition = linalg.expm(matrix * dt)
     transition = np.clip(transition, 0.0, 1.0)
     return transition / np.sum(transition, axis=1, keepdims=True)
@@ -303,7 +280,7 @@ def compound_poisson_vector_pmf(
 
     event = _clean_vector_pmf(event_pmf, name="event_pmf")
     intensity = _nonnegative_float(mean, "mean")
-    maximum = _positive_int(max_count, "max_count")
+    maximum = _positive_integer_value(max_count, "max_count")
     tolerance = _positive_float(tail_tolerance, "tail_tolerance")
     zero = tuple([0] * len(next(iter(event))))
     if intensity == 0.0:
@@ -412,7 +389,7 @@ def finite_time_markov_modulated_ruin(
     premium = _as_1d_nonnegative(premiums, "premiums")
     if initial.size != n_lines or premium.size != n_lines:
         raise ValueError("initial_capitals and premiums must match claim-vector dimension")
-    periods = _positive_int(horizon, "horizon")
+    periods = _positive_integer_value(horizon, "horizon")
     predicate = solvency_region(region, severity_limit=severity_limit) if isinstance(
         region,
         str,

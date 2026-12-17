@@ -38,6 +38,37 @@ published actuarial software examples used as numerical reference checks.
 Private reference PDFs, books and manuscript drafts are intentionally not part
 of the public package or release artifacts.
 
+## Minimal installation and first check
+
+Python 3.10 or later is required. The runtime dependencies are NumPy, SciPy
+and Matplotlib; pip installs them automatically, including their own dependencies.
+No AI service, account, API key, Claude Code, Codex, ECC or Deep Clean / cleanse
+tool is required to install, run or review this package.
+
+From a source checkout, create a virtual environment and activate it:
+
+```bash
+git clone https://github.com/MathiasValla/ruin_theory.git
+cd ruin_theory
+python -m venv .venv
+```
+
+On macOS/Linux, activate with `source .venv/bin/activate`. On Windows PowerShell,
+use `.venv\Scripts\Activate.ps1`. Use `python3` instead of `python` when needed
+to select Python 3.10 or later.
+
+```bash
+python -m pip install -e .
+python -m pip check
+python examples/check_installation.py
+```
+
+The check prints dependency versions, checks an exponential reference case,
+runs a small finite-horizon simulation and renders a plot in memory without
+opening a window or writing files. Its final line should be `INSTALLATION OK`.
+This checks the basic installation, not the scientific validity of every method.
+No notebook, documentation or development extra is needed for this first step.
+
 ## Documentation
 
 - [Feature documentation](docs/features.md): models, distributions, prevention,

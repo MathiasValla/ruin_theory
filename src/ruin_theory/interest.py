@@ -8,33 +8,10 @@ import numpy as np
 from numpy.typing import ArrayLike
 from scipy import special
 
+from ._numeric import _maybe_scalar, _nonnegative_array, _nonnegative_float, _positive_float
+
 
 NonRuinFunction = Callable[[np.ndarray], ArrayLike]
-
-
-def _positive_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result <= 0.0:
-        raise ValueError(f"{name} must be finite and positive")
-    return result
-
-
-def _nonnegative_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result < 0.0:
-        raise ValueError(f"{name} must be finite and non-negative")
-    return result
-
-
-def _nonnegative_array(values: ArrayLike, name: str) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if not np.all(np.isfinite(array)) or np.any(array < 0.0):
-        raise ValueError(f"{name} must contain finite non-negative values")
-    return array
-
-
-def _maybe_scalar(values: np.ndarray, original: ArrayLike) -> float | np.ndarray:
-    return float(values) if np.asarray(original).ndim == 0 else values
 
 
 def _log_scaled_upper_gamma(shape: float, x: np.ndarray | float) -> np.ndarray:

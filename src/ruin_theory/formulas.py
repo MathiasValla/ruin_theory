@@ -9,15 +9,14 @@ import numpy as np
 from numpy.typing import ArrayLike
 from scipy import integrate, linalg, optimize, special
 
-from .distributions import ClaimDistribution, phase_type
+from ._numeric import _aggregate_by_counts, _as_float_array, _empirical_exceedance, _positive_float
+from .distributions import ClaimDistribution, _gamma_parameters, _matrix_kernel, exponential, phase_type
 from .losses import _raw_moment
 from .models import CramerLundbergProcess, RiskProcess
 
 
 def _as_array(u: ArrayLike) -> np.ndarray:
-    values = np.asarray(u, dtype=float)
-    if np.any(np.isnan(values)):
-        raise ValueError("initial surplus values must not contain NaN")
+    values = _as_float_array(u, "initial surplus values")
     if np.any(values < 0):
         raise ValueError("initial surplus values must be non-negative")
     return values
@@ -73,9 +72,7 @@ def _phase_type_components(
 ) -> tuple[np.ndarray, np.ndarray]:
     if distribution.name != "phase_type":
         raise ValueError("requires phase_type claim sizes")
-    scale = float(scale)
-    if not np.isfinite(scale) or scale <= 0.0:
-        raise ValueError("scale must be finite and positive")
+    scale = _positive_float(scale, "scale")
     initial = np.asarray(distribution.metadata["initial_probabilities"], dtype=float)
     matrix = np.asarray(distribution.metadata["subgenerator"], dtype=float) / scale
     return initial, matrix
@@ -92,9 +89,7 @@ def _matrix_exponential_components(
         return initial, matrix, exits
     if distribution.name != "matrix_exponential":
         raise ValueError("requires matrix_exponential claim sizes")
-    scale = float(scale)
-    if not np.isfinite(scale) or scale <= 0.0:
-        raise ValueError("scale must be finite and positive")
+    scale = _positive_float(scale, "scale")
     initial = np.asarray(distribution.metadata["initial_vector"], dtype=float)
     matrix = np.asarray(distribution.metadata["matrix"], dtype=float) / scale
     exits = np.asarray(distribution.metadata["exit_vector"], dtype=float) / scale
@@ -126,6 +121,14 @@ def _phase_type_equilibrium_initial(initial: np.ndarray, matrix: np.ndarray) -> 
     return beta / total
 
 
+def _equilibrium_mixture(
+    distribution: ClaimDistribution, scale: float
+) -> tuple[np.ndarray, np.ndarray]:
+    rates = np.asarray(distribution.metadata["rates"], dtype=float) / scale
+    integrated = np.asarray(distribution.metadata["weights"], dtype=float) / rates
+    return rates, integrated / integrated.sum()
+
+
 def _sample_integrated_tail(
     distribution: ClaimDistribution,
     size: int,
@@ -142,23 +145,15 @@ def _sample_integrated_tail(
         rate = float(distribution.metadata["rate"]) / scale
         return rng.exponential(1.0 / rate, size=size)
     if name == "mixture_exponential":
-        rates = np.asarray(distribution.metadata["rates"], dtype=float) / scale
-        weights = np.asarray(distribution.metadata["weights"], dtype=float)
-        mean = float(np.sum(weights / rates))
-        tail_weights = weights / rates / mean
+        rates, tail_weights = _equilibrium_mixture(distribution, scale)
         idx = rng.choice(rates.size, size=size, p=tail_weights)
         return rng.exponential(1.0 / rates[idx])
     if name == "deterministic":
         value = scale * float(distribution.metadata["value"])
         return rng.uniform(0.0, value, size=size)
-    if name == "gamma":
-        shape = float(distribution.metadata["shape"])
-        scale_value = scale * float(distribution.metadata["scale"])
+    if name in {"gamma", "erlang"}:
+        shape, scale_value = _gamma_parameters(distribution, scale)
         return rng.random(size) * rng.gamma(shape=shape + 1.0, scale=scale_value, size=size)
-    if name == "erlang":
-        shape = int(distribution.metadata["shape"])
-        rate = float(distribution.metadata["rate"]) / scale
-        return rng.random(size) * rng.gamma(shape=shape + 1.0, scale=1.0 / rate, size=size)
     if name == "lognormal":
         meanlog = math.log(scale) + float(distribution.metadata["meanlog"])
         sdlog = float(distribution.metadata["sdlog"])
@@ -202,8 +197,6 @@ def _integrated_tail_survival(
         raise ValueError("scale must be finite and non-negative")
 
     surplus = _as_array(u)
-    if np.any(np.isnan(surplus)):
-        raise ValueError("initial surplus values must not contain NaN")
     values = np.zeros_like(surplus.ravel(), dtype=float)
     finite = np.isfinite(surplus.ravel())
     x = surplus.ravel()[finite]
@@ -216,23 +209,14 @@ def _integrated_tail_survival(
         rate = float(distribution.metadata["rate"]) / scale
         tail = np.exp(-rate * x)
     elif name == "mixture_exponential":
-        rates = np.asarray(distribution.metadata["rates"], dtype=float) / scale
-        weights = np.asarray(distribution.metadata["weights"], dtype=float)
-        mean = float(np.sum(weights / rates))
-        tail_weights = weights / rates / mean
+        rates, tail_weights = _equilibrium_mixture(distribution, scale)
         tail = np.sum(tail_weights[:, None] * np.exp(-rates[:, None] * x), axis=0)
     elif name == "deterministic":
         value = scale * float(distribution.metadata["value"])
         if value > 0.0:
             tail = np.maximum(1.0 - x / value, 0.0)
-    elif name == "gamma":
-        shape = float(distribution.metadata["shape"])
-        scale_value = scale * float(distribution.metadata["scale"])
-        z = x / scale_value
-        tail = special.gammaincc(shape + 1.0, z) - z / shape * special.gammaincc(shape, z)
-    elif name == "erlang":
-        shape = float(distribution.metadata["shape"])
-        scale_value = scale / float(distribution.metadata["rate"])
+    elif name in {"gamma", "erlang"}:
+        shape, scale_value = _gamma_parameters(distribution, scale)
         z = x / scale_value
         tail = special.gammaincc(shape + 1.0, z) - z / shape * special.gammaincc(shape, z)
     elif name == "pareto":
@@ -275,8 +259,7 @@ def _integrated_tail_survival(
         initial, matrix = _phase_type_components(distribution, scale=scale)
         beta = _phase_type_equilibrium_initial(initial, matrix)
         ones = np.ones(beta.size, dtype=float)
-        for index, value in enumerate(x):
-            tail[index] = float(beta @ linalg.expm(matrix * value) @ ones)
+        tail = _matrix_kernel(x, beta, matrix, ones)
     else:
         raise NotImplementedError(f"integrated-tail survival is not implemented for {name}")
 
@@ -387,6 +370,20 @@ def adjustment_coefficient(
     def kappa(r: float) -> float:
         return lam * (_aggregate_claim_mgf(model, r) - 1.0) - c * r
 
+    return _lundberg_root(kappa, upper, tol, rtol=tol)
+
+
+def _lundberg_root(
+    kappa: Callable[[float], float],
+    upper: float | None,
+    tol: float,
+    *,
+    rtol: float | None = None,
+    name: str = "adjustment coefficient",
+) -> float:
+    """Bracket the nonzero root, backing off if a trial point crosses an MGF pole."""
+    if rtol is None:
+        rtol = max(tol, 4 * np.finfo(float).eps)
     lower = tol
     lower_value = kappa(lower)
     for _ in range(20):
@@ -395,7 +392,7 @@ def adjustment_coefficient(
         lower *= 0.1
         lower_value = kappa(lower)
     else:
-        raise ValueError("could not bracket the adjustment coefficient near zero")
+        raise ValueError(f"could not bracket the {name} near zero")
 
     def finite_positive_upper(low: float, high: float) -> float:
         for _ in range(80):
@@ -407,7 +404,7 @@ def adjustment_coefficient(
                 low = midpoint
             else:
                 high = midpoint
-        raise ValueError("could not bracket the adjustment coefficient")
+        raise ValueError(f"could not bracket the {name}")
 
     if upper is None:
         upper = 1.0
@@ -423,14 +420,14 @@ def adjustment_coefficient(
                 bracket_low = upper
             upper *= 2.0
         else:
-            raise ValueError("could not bracket the adjustment coefficient")
+            raise ValueError(f"could not bracket the {name}")
     else:
         value = kappa(upper)
         if np.isposinf(value):
             upper = finite_positive_upper(lower, upper)
         elif not np.isfinite(value) or value <= 0.0:
-            raise ValueError("upper does not bracket the adjustment coefficient")
-    return float(optimize.brentq(kappa, lower, upper, xtol=tol, rtol=tol))
+            raise ValueError(f"upper does not bracket the {name}")
+    return float(optimize.brentq(kappa, lower, upper, xtol=tol, rtol=rtol))
 
 
 def lundberg_bound(
@@ -594,12 +591,7 @@ def ultimate_ruin_phase_type(
     exit_rates = -matrix @ ones
     maximum_generator = matrix + rho * np.outer(exit_rates, beta)
 
-    flat = surplus.ravel()
-    values = np.zeros_like(flat, dtype=float)
-    for index in np.flatnonzero(np.isfinite(flat)):
-        value = flat[index]
-        values[index] = rho * float(beta @ linalg.expm(maximum_generator * value) @ ones)
-    return np.clip(values.reshape(surplus.shape), 0.0, 1.0)
+    return np.clip(rho * _matrix_kernel(surplus, beta, maximum_generator, ones), 0.0, 1.0)
 
 
 def ultimate_ruin_matrix_exponential(
@@ -647,14 +639,8 @@ def ultimate_ruin_matrix_exponential(
     equilibrium_tail = linalg.solve(-matrix, equilibrium_exit, assume_a="gen")
     maximum_generator = matrix + rho * np.outer(equilibrium_exit, equilibrium_initial)
 
-    flat = surplus.ravel()
-    values = np.zeros_like(flat, dtype=float)
-    for index in np.flatnonzero(np.isfinite(flat)):
-        value = flat[index]
-        values[index] = rho * float(
-            equilibrium_initial @ linalg.expm(maximum_generator * value) @ equilibrium_tail
-        )
-    return np.clip(values.reshape(surplus.shape), 0.0, 1.0)
+    values = _matrix_kernel(surplus, equilibrium_initial, maximum_generator, equilibrium_tail)
+    return np.clip(rho * values, 0.0, 1.0)
 
 
 def expected_time_to_ruin_exponential(
@@ -744,22 +730,13 @@ def pollaczek_khinchine_monte_carlo(
     rng = np.random.default_rng(seed)
 
     counts = rng.geometric(1.0 - rho, size=n_simulations) - 1
-    sums = np.zeros(n_simulations, dtype=float)
     total = int(counts.sum())
-    if total > 0:
-        samples = _sample_integrated_tail(model.claim_distribution, total, rng, scale=scale)
-        starts = np.r_[0, np.cumsum(counts[:-1])]
-        nonzero = counts > 0
-        sums[nonzero] = np.add.reduceat(samples, starts[nonzero])
-    flat_surplus = surplus.ravel()
-    if flat_surplus.size <= math.log2(n_simulations):
-        estimates = np.array([np.mean(sums > level) for level in flat_surplus])
-    else:
-        sorted_sums = np.sort(sums)
-        estimates = (
-            n_simulations - np.searchsorted(sorted_sums, flat_surplus, side="right")
-        ) / n_simulations
-    return estimates.reshape(surplus.shape)
+    samples = (
+        _sample_integrated_tail(model.claim_distribution, total, rng, scale=scale)
+        if total else np.empty(0)
+    )
+    sums = _aggregate_by_counts(samples, counts)
+    return _empirical_exceedance(sums, surplus)
 
 
 def de_vylder_approximation(model: CramerLundbergProcess, u: ArrayLike) -> np.ndarray:
@@ -789,15 +766,7 @@ def de_vylder_approximation(model: CramerLundbergProcess, u: ArrayLike) -> np.nd
         initial_capital=model.initial_capital,
         premium_rate=c_tilde,
         claim_arrival_rate=lam_tilde,
-        claim_distribution=ClaimDistribution(
-            name="exponential",
-            mean_value=mean_tilde,
-            variance_value=mean_tilde**2,
-            sampler=lambda rng_, n: rng_.exponential(mean_tilde, size=n),
-            mgf_function=lambda t: rate_tilde / (rate_tilde - t) if t < rate_tilde else np.inf,
-            laplace_function=lambda s: rate_tilde / (rate_tilde + s),
-            metadata={"rate": rate_tilde},
-        ),
+        claim_distribution=exponential(rate_tilde),
     )
     return ultimate_ruin_exponential(approx_model, u)
 

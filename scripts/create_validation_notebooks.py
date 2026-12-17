@@ -11,19 +11,21 @@ ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK_DIR = ROOT / "notebooks" / "validation"
 
 
+def _cell_source(source: str) -> list[str]:
+    return textwrap.dedent(source).strip().splitlines(keepends=True)
+
+
 def markdown(source: str) -> dict:
-    cleaned = textwrap.dedent(source).strip()
-    return {"cell_type": "markdown", "metadata": {}, "source": cleaned.splitlines(True)}
+    return {"cell_type": "markdown", "metadata": {}, "source": _cell_source(source)}
 
 
 def code(source: str) -> dict:
-    cleaned = textwrap.dedent(source).strip()
     return {
         "cell_type": "code",
         "execution_count": None,
         "metadata": {},
         "outputs": [],
-        "source": cleaned.splitlines(True),
+        "source": _cell_source(source),
     }
 
 

@@ -4,9 +4,7 @@ Run: python examples/jss_replication.py. No external data or downloads.
 Elapsed times are metadata, not exactly reproducible quantities.
 """
 
-import hashlib
 from importlib.metadata import version
-import json
 from pathlib import Path
 import platform
 import time
@@ -20,7 +18,6 @@ import scipy
 
 from ruin_theory import (
     AnnualHeavyTailModel,
-    CramerLundbergProcess,
     INARByClaimModel,
     PreventionResponseCurve,
     adjustment_coefficient,
@@ -31,14 +28,20 @@ from ruin_theory import (
     finite_mean_iso_loss_ruin,
     finite_time_ruin_discrete,
     finite_time_ruin_exponential,
-    optimize_seasonal_prevention,
+    limited_moment,
+    panjer_recursion,
     pollaczek_khinchine_monte_carlo,
     simulate_annual_heavy_tail_ruin_times,
     simulate_inar_byclaim_terminal_reserves,
     stable_ruin_time_laplace,
     ultimate_ruin_exponential,
 )
-from prevention_paper_reproductions import seasonal_cases
+if __package__:
+    from . import prevention_paper_reproductions as paper
+    from . import reproduce_r_actuar_package as actuar
+else:
+    import prevention_paper_reproductions as paper
+    import reproduce_r_actuar_package as actuar
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "output" / "jss"
@@ -66,28 +69,47 @@ def main():
         "package_version": version("ruin-theory"),
         "seed": 20261007,
         "source_sha256": {
-            str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
+            str(p.relative_to(ROOT)): paper.file_hash(p)
             for p in sorted((ROOT / "src/ruin_theory").glob("*.py"))
         },
     }
     start = time.perf_counter()
-    model = CramerLundbergProcess(
-        premium_rate=1, claim_arrival_rate=3, claim_distribution=exponential(5)
+    aggregate = panjer_recursion(
+        [0.75, 0.25], "poisson", frequency_params={"lambda": 4.0}, max_aggregate=20
     )
+    from scipy.stats import poisson
+
+    assert np.max(np.abs(aggregate.pmf - poisson.pmf(aggregate.grid, 1.0))) < 1e-14
+    aggregate_result = {
+        "zero_probability": float(aggregate.pmf[0]),
+        "cdf_at_two": float(aggregate.cdf(2)),
+        "quantile_95": float(aggregate.quantile(0.95)),
+        "computed_mass": aggregate.total_mass,
+        "limited_exponential_mean": float(limited_moment(exponential(5), 0.4)),
+    }
+    reference = actuar.compute_actuar_tables()
+    table(
+        "actuar_table",
+        ["Retention", "Published value", "Computed coefficient"],
+        [
+            [f"{a:.2f}", p, f"{r:.7f}"]
+            for a, p, r in zip(
+                reference.retention_alphas,
+                ["0.1905", "0.1862", "0.1765", "0.1667"],
+                reference.retention_coefficients,
+            )
+        ],
+    )
+    model = actuar.exponential_model()
     reserves = [0, 1, 2]
     exact = ultimate_ruin_exponential(model, u=np.array(reserves))
     pk = pollaczek_khinchine_monte_carlo(model, reserves, n_simulations=30000, seed=20261007)
     classical, rows = [], []
     for i, u in enumerate(reserves):
         finite = finite_time_ruin_exponential(model, u, 10)
-        process = CramerLundbergProcess(
-            initial_capital=u,
-            premium_rate=1,
-            claim_arrival_rate=3,
-            claim_distribution=exponential(5),
-        )
+        process = actuar.exponential_model(initial_capital=u)
         mc = estimate_ruin_probability(process, horizon=10, n_simulations=20000, seed=20261007 + i)
-        pkse = float(np.sqrt(pk[i] * (1 - pk[i]) / 30000))
+        pkse = float(paper.binomial_se(pk[i], 30000))
         rows.append(
             [
                 str(u),
@@ -139,19 +161,27 @@ def main():
         rows.append([str(u), f"{results['seal']:.12g}", f"{error:.2g}"])
         lattice.append({"u": u, "results": results, "maximum_route_difference": error})
     table("lattice_table", ["$u$", "$\\psi_{10}(u)$", "Maximum difference"], rows)
-    seasonal = seasonal_cases(n_simulations=300)
-    weights = 1.24 * (1 + 0.8 * np.cos(2 * np.pi * (np.arange(12) + 0.5) / 12)) / 12
+    table(
+        "timing_table",
+        ["$u$", "Seal (ms)", "Picard--Lef\\`evre (ms)", "Inventory (ms)"],
+        [
+            [str(u)] + [f"{1000 * timings[f'{method}_u{u}']:.3f}"
+                        for method in ["seal", "picard-lefevre", "inventory"]]
+            for u in [0, 5, 10, 15, 20]
+        ],
+    )
+    seasonal = paper.seasonal_cases(n_simulations=300)
+    weights, rates, laws = paper.synthetic_season()
     curve = PreventionResponseCurve(shape=2)
-    fixed = optimize_seasonal_prevention(weights, response=curve, max_prevention=0.25, budget=0.08)
-    free = optimize_seasonal_prevention(weights, response=curve, max_prevention=0.25)
+    allocations = seasonal["allocations"]
     policies = {
         "Constant": np.full(12, 0.08),
-        "Fixed-budget": fixed.amounts,
-        "Free-budget": free.amounts,
+        "Fixed-budget": np.array(allocations["exponential_rate_fixed"]["calendar"]),
+        "Free-budget": np.array(allocations["exponential_rate_free"]["calendar"]),
     }
     compared = compare_seasonal_prevention(
-        12 * weights / (1.24 / 39.7),
-        [exponential(39.7 / 1.24)] * 12,
+        rates,
+        laws,
         policies,
         response=curve,
         premium_rate=1.46,
@@ -163,13 +193,13 @@ def main():
     )
     rows = []
     for i, (label, policy) in enumerate(policies.items()):
-        loss, spent = float(weights @ curve(policy)), float(np.mean(policy))
+        spent, loss, outflow = paper.policy_metrics(weights, curve, policy)
         rows.append(
             [
                 label,
                 f"{spent:.6f}",
                 f"{loss:.6f}",
-                f"{spent + loss:.6f}",
+                f"{outflow:.6f}",
                 f"{compared.estimates[i].probability:.5f}",
                 f"{compared.estimates[i].standard_error:.5f}",
                 f"{compared.absolute_gains[i]:.5f}",
@@ -181,18 +211,26 @@ def main():
         ["Policy", "$B$", "$S$", "$B+S$", "$\\hat\\psi_2$", "MC SE", "Gain", "Paired SE"],
         rows,
     )
-    fig, axes = plt.subplots(1, 2, figsize=(7.1, 2.8), constrained_layout=True)
+    plt.rcParams.update({"font.size": 10, "legend.fontsize": 9, "axes.labelsize": 10})
+    fig = plt.figure(figsize=(6.2, 4.8), constrained_layout=True)
+    layout = fig.add_gridspec(2, 2)
+    loss_axis = fig.add_subplot(layout[0, 0])
+    policy_axis = fig.add_subplot(layout[0, 1])
+    path_axis = fig.add_subplot(layout[1, :])
     months = np.arange(1, 13)
-    axes[0].plot(months, weights, color="0.4", marker=".", label="Loss weight")
+    loss_axis.plot(months, weights, color="0.25", marker=".")
     for label, policy in policies.items():
-        axes[0].plot(months, policy, marker=".", label=label)
+        policy_axis.plot(months, policy, marker=".", label=label)
         times, values = compared.trajectories[label][0]
-        axes[1].plot(times, values, label=label)
-    axes[0].set(xlabel="Month", ylabel="Loss weight / prevention rate")
-    axes[1].set(xlabel="Time (years)", ylabel="Reserve")
-    axes[1].axhline(0, color="0.4", linewidth=0.8)
-    axes[0].legend(fontsize=7)
-    axes[1].legend(fontsize=7)
+        path_axis.plot(times, values, label=label)
+    loss_axis.set(xlabel="Month", ylabel="Expected loss per month")
+    policy_axis.set(xlabel="Month", ylabel="Prevention rate per year")
+    loss_axis.set_xticks([1, 4, 7, 10, 12])
+    policy_axis.set_xticks([1, 4, 7, 10, 12])
+    path_axis.set(xlabel="Time (years)", ylabel="Reserve")
+    path_axis.axhline(0, color="0.4", linewidth=0.8)
+    policy_axis.legend()
+    path_axis.legend(ncol=3)
     fig.savefig(OUTPUT / "seasonal.png", dpi=200)
     plt.close(fig)
     rootrows = []
@@ -212,24 +250,24 @@ def main():
         AnnualHeavyTailModel(), premium=50, n_simulations=2000, seed=20261007
     )
     s = np.array([0, 0.1, 0.5, 1, 2, 4])
-    transformed = np.exp(-s[:, None] * annual.ruin_times / annual.asymptotic_mean)
+    transform, transform_se = annual.empirical_laplace(s)
     finite = finite_mean_iso_loss_ruin(np.arange(0, 21), n_simulations=60000, seed=20261007)
-    fig, axes = plt.subplots(1, 2, figsize=(7.1, 2.8), constrained_layout=True)
+    fig, axes = plt.subplots(1, 2, figsize=(6.2, 3.0), constrained_layout=True)
     axes[0].plot(s, stable_ruin_time_laplace(s, 0.5), label="Stable limit")
     axes[0].errorbar(
         s,
-        transformed.mean(axis=1),
-        yerr=1.96 * transformed.std(axis=1, ddof=1) / np.sqrt(2000),
+        transform,
+        yerr=1.96 * transform_se,
         fmt="o",
         label="Annual MC",
     )
     axes[0].set(xlabel="Laplace argument", ylabel="Transform")
-    axes[0].legend(fontsize=8)
+    axes[0].legend()
     for label, p, se in zip(finite.labels, finite.probabilities, finite.standard_errors):
         axes[1].plot(finite.capital, p, label=label.replace("_", " "))
         axes[1].fill_between(finite.capital, p - 1.96 * se, p + 1.96 * se, alpha=0.15)
     axes[1].set(xlabel="Initial reserve", ylabel="Ultimate ruin probability")
-    axes[1].legend(fontsize=8)
+    axes[1].legend()
     fig.savefig(OUTPUT / "heavy_tail.png", dpi=200)
     plt.close(fig)
     table(
@@ -277,6 +315,8 @@ def main():
     )
     output = {
         "metadata": metadata,
+        "aggregate": aggregate_result,
+        "actuar_retention_coefficients": reference.retention_coefficients.tolist(),
         "classical": classical,
         "lattice": lattice,
         "seasonal": seasonal,
@@ -290,7 +330,7 @@ def main():
         "median_runtime_seconds": timings,
         "total_runtime_seconds": time.perf_counter() - start,
     }
-    (OUTPUT / "results.json").write_text(json.dumps(output, indent=2, allow_nan=False) + "\n")
+    paper.write_results(OUTPUT / "results.json", output)
     print(f"Replicated all draft tables and figures in {OUTPUT}")
 
 

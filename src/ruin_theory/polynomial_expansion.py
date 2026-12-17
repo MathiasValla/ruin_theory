@@ -4,39 +4,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
-import operator
 
 import numpy as np
 from numpy.typing import ArrayLike
 
+from ._numeric import _nonnegative_float, _nonnegative_int, _positive_float
 from .distributions import ClaimDistribution
 from .formulas import _as_array, _primary_claim_formula_check, adjustment_coefficient
 from .losses import _raw_moment
 from .models import CramerLundbergProcess
-
-
-def _positive_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result <= 0.0:
-        raise ValueError(f"{name} must be finite and positive")
-    return result
-
-
-def _nonnegative_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result < 0.0:
-        raise ValueError(f"{name} must be finite and non-negative")
-    return result
-
-
-def _nonnegative_int(value: int, name: str) -> int:
-    try:
-        result = operator.index(value)
-    except TypeError as exc:
-        raise TypeError(f"{name} must be an integer") from exc
-    if result < 0:
-        raise ValueError(f"{name} must be non-negative")
-    return result
 
 
 def _scaled_raw_moments(

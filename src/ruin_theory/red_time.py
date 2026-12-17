@@ -9,8 +9,16 @@ from typing import Callable
 import numpy as np
 from numpy.typing import ArrayLike
 
+from ._numeric import (
+    _as_1d_nonnegative,
+    _finite_float,
+    _maybe_scalar,
+    _nonnegative_float,
+    _positive_float,
+    _positive_integer_value,
+)
 from .models import CramerLundbergProcess, RiskProcess, SparreAndersenProcess
-from .results import SimulationPath
+from .results import SimulationPath, _standard_error
 from .simulation import simulate_path
 
 
@@ -92,56 +100,11 @@ class AllocationGridResult:
     total_reserve: float
 
 
-def _finite_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result):
-        raise ValueError(f"{name} must be finite")
-    return result
-
-
-def _positive_float(value: float, name: str) -> float:
-    result = _finite_float(value, name)
-    if result <= 0.0:
-        raise ValueError(f"{name} must be positive")
-    return result
-
-
-def _nonnegative_float(value: float, name: str) -> float:
-    result = _finite_float(value, name)
-    if result < 0.0:
-        raise ValueError(f"{name} must be non-negative")
-    return result
-
-
-def _positive_int(value: int, name: str) -> int:
-    result = int(value)
-    if result != value or result <= 0:
-        raise ValueError(f"{name} must be a positive integer")
-    return result
-
-
-def _as_1d_nonnegative(values: ArrayLike, name: str) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if array.ndim != 1 or array.size == 0:
-        raise ValueError(f"{name} must be a non-empty one-dimensional array")
-    if not np.all(np.isfinite(array)) or np.any(array < 0.0):
-        raise ValueError(f"{name} must contain finite non-negative values")
-    return array
-
-
-def _maybe_scalar(values: np.ndarray, original: ArrayLike) -> float | np.ndarray:
-    return float(values.item()) if np.asarray(original).ndim == 0 else values
-
-
 def _call_nonnegative(function: RiskFunctional, value: float, name: str) -> float:
     result = float(function(float(value)))
     if not np.isfinite(result) or result < 0.0:
         raise ValueError(f"{name} must return finite non-negative values")
     return result
-
-
-def _standard_error(values: np.ndarray) -> float:
-    return 0.0 if values.size == 1 else float(np.std(values, ddof=1) / math.sqrt(values.size))
 
 
 def _with_initial_capital(model: RiskProcess, initial_capital: float) -> RiskProcess:
@@ -396,9 +359,9 @@ def estimate_red_time_metrics(
     if not isinstance(model, RiskProcess):
         raise TypeError("model must be a RiskProcess")
     time_horizon = _positive_float(horizon, "horizon")
-    n_paths = _positive_int(n_simulations, "n_simulations")
-    maximum_events = _positive_int(max_events, "max_events")
-    rng = np.random.default_rng(seed) if not isinstance(seed, np.random.Generator) else seed
+    n_paths = _positive_integer_value(n_simulations, "n_simulations")
+    maximum_events = _positive_integer_value(max_events, "max_events")
+    rng = np.random.default_rng(seed)
     times = np.empty(n_paths, dtype=float)
     areas = np.empty(n_paths, dtype=float)
     for index in range(n_paths):
@@ -437,7 +400,7 @@ def estimate_red_time_curve(
     """Estimate red-time curves over several initial reserve levels."""
 
     capitals = _as_1d_nonnegative(initial_capitals, "initial_capitals")
-    rng = np.random.default_rng(seed) if not isinstance(seed, np.random.Generator) else seed
+    rng = np.random.default_rng(seed)
     estimates = [
         estimate_red_time_metrics(
             _with_initial_capital(model, float(capital)),
@@ -610,7 +573,7 @@ def optimize_reserve_allocation(
             raise TypeError("negative_area_functions must be callable")
     total = _nonnegative_float(total_reserve, "total_reserve")
     tol = _positive_float(tolerance, "tolerance")
-    maximum = _positive_int(max_iterations, "max_iterations")
+    maximum = _positive_integer_value(max_iterations, "max_iterations")
     lower, upper = _validate_bounds(total, len(red_time_functions), lower_bounds, upper_bounds)
 
     high = max(
@@ -681,8 +644,8 @@ def simplex_reserve_grid(
     """Build a regular lattice on the reserve-allocation simplex."""
 
     total = _nonnegative_float(total_reserve, "total_reserve")
-    lines = _positive_int(n_lines, "n_lines")
-    steps = _positive_int(subdivisions, "subdivisions")
+    lines = _positive_integer_value(n_lines, "n_lines")
+    steps = _positive_integer_value(subdivisions, "subdivisions")
     lower = np.zeros(lines, dtype=float) if lower_bounds is None else _as_1d_nonnegative(
         lower_bounds,
         "lower_bounds",

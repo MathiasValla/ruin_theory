@@ -5,41 +5,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal, localcontext
 import math
-import operator
 from typing import Callable
 
 import numpy as np
 from numpy.typing import ArrayLike
 from scipy import integrate, special, stats
 
+from ._numeric import _nonnegative_float, _nonnegative_int, _positive_float
 from .distributions import ClaimDistribution
 
 
 FloatFunction = Callable[[float], float]
-
-
-def _positive_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result <= 0.0:
-        raise ValueError(f"{name} must be finite and positive")
-    return result
-
-
-def _nonnegative_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result < 0.0:
-        raise ValueError(f"{name} must be finite and non-negative")
-    return result
-
-
-def _nonnegative_int(value: int, name: str) -> int:
-    try:
-        result = operator.index(value)
-    except TypeError as exc:
-        raise TypeError(f"{name} must be an integer") from exc
-    if result < 0:
-        raise ValueError(f"{name} must be non-negative")
-    return result
 
 
 @dataclass(frozen=True)

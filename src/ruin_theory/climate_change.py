@@ -8,10 +8,16 @@ from typing import Literal
 
 import numpy as np
 from numpy.typing import ArrayLike
-from scipy import integrate, special, stats
+from scipy import integrate, special
 
+from ._numeric import _nonnegative_array, _nonnegative_float, _positive_array, _positive_float
 from .regular_variation import infinite_mean_one_big_jump_integral, pareto_infinite_mean_model
-from .results import RuinEstimate, SimulationPath
+from .results import (
+    RuinEstimate,
+    SimulationPath,
+    _ruin_estimate_from_flags,
+    _validate_interval,
+)
 
 
 WorseningMode = Literal["shape", "scale"]
@@ -45,26 +51,26 @@ class WorseningParetoModel:
         return self.pareto_scale / (self.initial_shape - 1.0)
 
     def shape_at(self, time: ArrayLike) -> np.ndarray:
-        t = _time_array(time)
+        t = _nonnegative_array(time, "time")
         if self.mode == "shape":
             return (self.initial_shape - 1.0) / (1.0 + self.worsening_speed * t) + 1.0
         return np.full_like(t, self.initial_shape, dtype=float)
 
     def scale_at(self, time: ArrayLike) -> np.ndarray:
-        t = _time_array(time)
+        t = _nonnegative_array(time, "time")
         if self.mode == "scale":
             return self.pareto_scale * (1.0 + self.worsening_speed * t)
         return np.full_like(t, self.pareto_scale, dtype=float)
 
     def mean_claim_at(self, time: ArrayLike) -> np.ndarray:
-        t = _time_array(time)
+        t = _nonnegative_array(time, "time")
         return self.initial_mean_claim * (1.0 + self.worsening_speed * t)
 
     def premium_rate_at(self, time: ArrayLike) -> np.ndarray:
         return (1.0 + self.safety_loading) * self.claim_arrival_rate * self.mean_claim_at(time)
 
     def cumulative_premium(self, time: ArrayLike) -> np.ndarray:
-        t = _time_array(time)
+        t = _nonnegative_array(time, "time")
         factor = (
             (1.0 + self.safety_loading)
             * self.claim_arrival_rate
@@ -124,7 +130,7 @@ class InfiniteMeanPremiumModel:
             raise ValueError("premium_power must be greater than 1 / tail_index")
 
     def cumulative_premium(self, time: ArrayLike) -> np.ndarray:
-        t = _time_array(time)
+        t = _nonnegative_array(time, "time")
         return self.premium_coefficient * t**self.premium_power
 
     def survival(self, amount: ArrayLike) -> np.ndarray:
@@ -230,7 +236,7 @@ def simulate_worsening_pareto_path(
     maximum = int(max_events)
     if maximum <= 0:
         raise ValueError("max_events must be positive")
-    rng = seed if isinstance(seed, np.random.Generator) else np.random.default_rng(seed)
+    rng = np.random.default_rng(seed)
     n_claims = int(rng.poisson(model.claim_arrival_rate * end))
     if n_claims > maximum:
         raise RuntimeError("max_events reached before horizon")
@@ -300,11 +306,7 @@ def estimate_worsening_pareto_ruin_probability(
     maximum = int(max_events)
     if maximum <= 0:
         raise ValueError("max_events must be positive")
-    if not 0.0 < ci_level < 1.0:
-        raise ValueError("ci_level must lie in (0, 1)")
-    method = ci_method.lower()
-    if method not in {"wilson", "normal"}:
-        raise ValueError("ci_method must be 'wilson' or 'normal'")
+    method = _validate_interval(ci_level, ci_method)
     rng = np.random.default_rng(seed)
     ruined = np.zeros(simulations, dtype=bool)
     ruin_times = np.full(simulations, np.inf)
@@ -478,70 +480,3 @@ def _simulate_worsening_ruin_time(
     if ruin_indices.size == 0:
         return None
     return float(claim_times[ruin_indices[0]])
-
-
-def _ruin_estimate_from_flags(
-    ruined: np.ndarray,
-    ruin_times: np.ndarray,
-    *,
-    horizon: float,
-    ci_level: float,
-    ci_method: str,
-) -> RuinEstimate:
-    n = ruined.size
-    probability = float(np.mean(ruined))
-    standard_error = math.sqrt(max(probability * (1.0 - probability), 0.0) / n)
-    z = float(stats.norm.ppf(0.5 + ci_level / 2.0))
-    if ci_method == "wilson":
-        denominator = 1.0 + z**2 / n
-        center = (probability + z**2 / (2.0 * n)) / denominator
-        half_width = (
-            z
-            * math.sqrt(probability * (1.0 - probability) / n + z**2 / (4.0 * n**2))
-            / denominator
-        )
-        ci_low = max(0.0, center - half_width)
-        ci_high = min(1.0, center + half_width)
-    else:
-        ci_low = max(0.0, probability - z * standard_error)
-        ci_high = min(1.0, probability + z * standard_error)
-    return RuinEstimate(
-        probability=probability,
-        standard_error=standard_error,
-        ci_low=float(ci_low),
-        ci_high=float(ci_high),
-        n_simulations=int(n),
-        horizon=float(horizon),
-        ruin_times=ruin_times,
-        ci_method=ci_method,
-    )
-
-
-def _positive_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result <= 0.0:
-        raise ValueError(f"{name} must be finite and positive")
-    return result
-
-
-def _nonnegative_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result < 0.0:
-        raise ValueError(f"{name} must be finite and non-negative")
-    return result
-
-
-def _time_array(time: ArrayLike) -> np.ndarray:
-    values = np.asarray(time, dtype=float)
-    if np.any(~np.isfinite(values)) or np.any(values < 0.0):
-        raise ValueError("time must contain finite non-negative values")
-    return values
-
-
-def _positive_array(values: ArrayLike, name: str) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if array.ndim != 1 or array.size == 0:
-        raise ValueError(f"{name} must be a non-empty one-dimensional array")
-    if np.any(~np.isfinite(array)) or np.any(array <= 0.0):
-        raise ValueError(f"{name} must contain finite positive values")
-    return array

@@ -5,12 +5,19 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 import math
-import operator
 from typing import Literal
 
 import numpy as np
 from numpy.typing import ArrayLike
 from scipy.special import logsumexp
+
+from ._numeric import (
+    _copy_finite_vector,
+    _copy_nonnegative_vector,
+    _finite_nonnegative,
+    _finite_positive,
+    _nonnegative_int,
+)
 
 
 FiniteTimeDiscreteMethod = Literal["seal", "takacs", "picard-lefevre", "inventory"]
@@ -114,36 +121,6 @@ class FiniteTimeDiscreteNonhomogeneousResult:
         return 1.0 - self.survival_probabilities
 
 
-def _nonnegative_int(value: int, name: str) -> int:
-    try:
-        result = operator.index(value)
-    except TypeError as exc:
-        raise TypeError(f"{name} must be an integer") from exc
-    if result < 0:
-        raise ValueError(f"{name} must be non-negative")
-    return result
-
-
-def _finite_nonnegative(value: float, name: str) -> float:
-    try:
-        result = float(value)
-    except (TypeError, ValueError) as exc:
-        raise TypeError(f"{name} must be numeric") from exc
-    if not math.isfinite(result) or result < 0.0:
-        raise ValueError(f"{name} must be finite and non-negative")
-    return result
-
-
-def _finite_positive(value: float, name: str) -> float:
-    try:
-        result = float(value)
-    except (TypeError, ValueError) as exc:
-        raise TypeError(f"{name} must be numeric") from exc
-    if not math.isfinite(result) or result <= 0.0:
-        raise ValueError(f"{name} must be finite and positive")
-    return result
-
-
 def _claim_pmf(values: ArrayLike) -> np.ndarray:
     pmf = np.asarray(values, dtype=float)
     if pmf.ndim != 1 or pmf.size == 0:
@@ -238,17 +215,8 @@ def _capital_parts(initial_capital: float) -> tuple[int, float]:
     return floor_value, epsilon
 
 
-def _as_finite_1d(values: ArrayLike, name: str) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if array.ndim != 1 or array.size == 0:
-        raise ValueError(f"{name} must be a non-empty one-dimensional array")
-    if np.any(~np.isfinite(array)):
-        raise ValueError(f"{name} must contain only finite values")
-    return array.copy()
-
-
 def _inventory_times(values: ArrayLike) -> np.ndarray:
-    times = _as_finite_1d(values, "inventory_times")
+    times = _copy_finite_vector(values, "inventory_times")
     if np.any(times < 0.0):
         raise ValueError("inventory_times must be non-negative")
     if np.any(np.diff(times) < 0.0):
@@ -264,15 +232,6 @@ def _retained_counts(values: ArrayLike, expected_size: int) -> np.ndarray:
     for index, value in enumerate(array):
         counts[index] = _nonnegative_int(value, "retained_counts")
     return counts
-
-
-def _claim_size_intensities(values: ArrayLike, name: str = "claim_size_intensities") -> np.ndarray:
-    intensities = np.asarray(values, dtype=float)
-    if intensities.ndim != 1 or intensities.size == 0:
-        raise ValueError(f"{name} must be a non-empty one-dimensional array")
-    if np.any(~np.isfinite(intensities)) or np.any(intensities < 0.0):
-        raise ValueError(f"{name} must contain finite non-negative values")
-    return intensities.copy()
 
 
 def _claim_size_intensity_matrix(values: ArrayLike, expected_size: int) -> np.ndarray:
@@ -296,7 +255,7 @@ def _claim_size_intensity_matrix_from_intervals(
     previous = 0.0
     for time in times:
         current = float(time)
-        row = _claim_size_intensities(
+        row = _copy_nonnegative_vector(
             claim_size_intensity_integrals(previous, current),
             "claim_size_intensity_integrals",
         )
@@ -319,7 +278,7 @@ def _arrival_means(
     if (claim_arrival_rate is None) == (arrival_means is None):
         raise ValueError("provide exactly one of claim_arrival_rate or arrival_means")
     if arrival_means is not None:
-        means = _as_finite_1d(arrival_means, "arrival_means")
+        means = _copy_finite_vector(arrival_means, "arrival_means")
         if means.size != times.size:
             raise ValueError("arrival_means must match inventory_times length")
         if np.any(means < 0.0):
@@ -632,7 +591,7 @@ def nonhomogeneous_compound_poisson_lattice_pmf(
     not change the aggregate claim amount.
     """
 
-    intensities = _claim_size_intensities(claim_size_intensities)
+    intensities = _copy_nonnegative_vector(claim_size_intensities, "claim_size_intensities")
     max_index = _nonnegative_int(max_aggregate, "max_aggregate")
     return _nonhomogeneous_compound_poisson_lattice_pmf(intensities, max_index)
 
@@ -916,25 +875,9 @@ def _nonhomogeneous_result_from_counts(
     )
 
 
-def finite_time_ruin_discrete_inventory(
-    claim_pmf: ArrayLike,
-    *,
-    inventory_times: ArrayLike,
-    retained_counts: ArrayLike,
-    claim_arrival_rate: float | None = None,
-    arrival_means: ArrayLike | None = None,
-    return_result: bool = False,
-) -> float | FiniteTimeDiscreteBoundaryResult:
-    """Exact finite-time ruin by Rulliere-Loisel inventory recursion.
-
-    ``retained_counts[i]`` is the number of aggregate-claim lattice states
-    retained as safe at ``inventory_times[i]``. For example, a value of ``k``
-    keeps aggregate amounts ``0, ..., k - 1``.
-    """
-
-    pmf = _claim_pmf(claim_pmf)
-    times = _inventory_times(inventory_times)
-    counts = _retained_counts(retained_counts, times.size)
+def _boundary_inventory_result(
+    pmf, times, counts, claim_arrival_rate, arrival_means, return_result, *, boundary_values, convention
+):
     rate, means = _arrival_means(
         times,
         claim_arrival_rate=claim_arrival_rate,
@@ -959,14 +902,58 @@ def finite_time_ruin_discrete_inventory(
         ruin_probability=ruin,
         inventory_times=times,
         retained_counts=counts,
-        boundary_values=np.full(times.size, np.nan),
+        boundary_values=boundary_values,
         survival_probabilities=survival_grid,
         state_probabilities=state,
+        convention=convention,
+    )
+
+
+def finite_time_ruin_discrete_inventory(
+    claim_pmf: ArrayLike,
+    *,
+    inventory_times: ArrayLike,
+    retained_counts: ArrayLike,
+    claim_arrival_rate: float | None = None,
+    arrival_means: ArrayLike | None = None,
+    return_result: bool = False,
+) -> float | FiniteTimeDiscreteBoundaryResult:
+    """Exact finite-time ruin by Rulliere-Loisel inventory recursion.
+
+    ``retained_counts[i]`` is the number of aggregate-claim lattice states
+    retained as safe at ``inventory_times[i]``. For example, a value of ``k``
+    keeps aggregate amounts ``0, ..., k - 1``.
+    """
+
+    pmf = _claim_pmf(claim_pmf)
+    times = _inventory_times(inventory_times)
+    counts = _retained_counts(retained_counts, times.size)
+    return _boundary_inventory_result(
+        pmf, times, counts, claim_arrival_rate, arrival_means, return_result,
+        boundary_values=np.full(times.size, np.nan),
         convention=(
             "inventory recursion; retained_counts[k] keeps aggregate states "
             "0, ..., retained_counts[k] - 1"
         ),
     )
+
+
+def _boundary_inputs(times, boundary_values, convention, boundary_kind):
+    boundaries = _copy_finite_vector(boundary_values, "boundary_values")
+    if boundaries.size != times.size:
+        raise ValueError("boundary_values must match inventory_times length")
+    if np.any(boundaries < 0.0):
+        raise ValueError("boundary_values must be non-negative")
+    if np.any(np.diff(boundaries) < -1e-12):
+        raise ValueError("boundary_values must be non-decreasing")
+    selected_convention = _boundary_convention(convention)
+    selected_kind = _boundary_kind(boundary_kind)
+    counts = _retained_counts_from_boundary_values(
+        boundaries,
+        convention=selected_convention,
+        boundary_kind=selected_kind,
+    )
+    return boundaries, counts, f"{selected_convention}; boundary_kind={selected_kind}"
 
 
 def finite_time_ruin_discrete_boundary(
@@ -994,48 +981,13 @@ def finite_time_ruin_discrete_boundary(
 
     pmf = _claim_pmf(claim_pmf)
     times = _inventory_times(inventory_times)
-    boundaries = _as_finite_1d(boundary_values, "boundary_values")
-    if boundaries.size != times.size:
-        raise ValueError("boundary_values must match inventory_times length")
-    if np.any(boundaries < 0.0):
-        raise ValueError("boundary_values must be non-negative")
-    if np.any(np.diff(boundaries) < -1e-12):
-        raise ValueError("boundary_values must be non-decreasing")
-    selected_convention = _boundary_convention(convention)
-    selected_kind = _boundary_kind(boundary_kind)
-    counts = _retained_counts_from_boundary_values(
-        boundaries,
-        convention=selected_convention,
-        boundary_kind=selected_kind,
+    boundaries, counts, description = _boundary_inputs(
+        times, boundary_values, convention, boundary_kind
     )
-    rate, means = _arrival_means(
-        times,
-        claim_arrival_rate=claim_arrival_rate,
-        arrival_means=arrival_means,
-    )
-    survival, times, survival_grid, state = _inventory_from_counts(
-        pmf,
-        inventory_times=times,
-        retained_counts=counts,
-        arrival_means=means,
-    )
-    survival = float(np.clip(survival, 0.0, 1.0))
-    ruin = float(np.clip(1.0 - survival, 0.0, 1.0))
-    if not return_result:
-        return ruin
-    return FiniteTimeDiscreteBoundaryResult(
-        horizon=float(times[-1]),
-        claim_arrival_rate=rate,
-        arrival_means=means,
-        claim_pmf=pmf,
-        survival_probability=survival,
-        ruin_probability=ruin,
-        inventory_times=times,
-        retained_counts=counts,
+    return _boundary_inventory_result(
+        pmf, times, counts, claim_arrival_rate, arrival_means, return_result,
         boundary_values=boundaries,
-        survival_probabilities=survival_grid,
-        state_probabilities=state,
-        convention=f"{selected_convention}; boundary_kind={selected_kind}",
+        convention=description,
     )
 
 
@@ -1150,19 +1102,8 @@ def finite_time_ruin_discrete_nonhomogeneous_boundary(
     """Exact finite-time ruin for a boundary and non-stationary claim sizes."""
 
     times = _inventory_times(inventory_times)
-    boundaries = _as_finite_1d(boundary_values, "boundary_values")
-    if boundaries.size != times.size:
-        raise ValueError("boundary_values must match inventory_times length")
-    if np.any(boundaries < 0.0):
-        raise ValueError("boundary_values must be non-negative")
-    if np.any(np.diff(boundaries) < -1e-12):
-        raise ValueError("boundary_values must be non-decreasing")
-    selected_convention = _boundary_convention(convention)
-    selected_kind = _boundary_kind(boundary_kind)
-    counts = _retained_counts_from_boundary_values(
-        boundaries,
-        convention=selected_convention,
-        boundary_kind=selected_kind,
+    boundaries, counts, description = _boundary_inputs(
+        times, boundary_values, convention, boundary_kind
     )
     matrix = _claim_size_intensity_matrix(claim_size_intensities, times.size)
     return _nonhomogeneous_result_from_counts(
@@ -1171,7 +1112,7 @@ def finite_time_ruin_discrete_nonhomogeneous_boundary(
         retained_counts=counts,
         boundary_values=boundaries,
         convention=(
-            f"{selected_convention}; boundary_kind={selected_kind}; "
+            f"{description}; "
             "non-stationary claim-size intensities"
         ),
         return_result=return_result,

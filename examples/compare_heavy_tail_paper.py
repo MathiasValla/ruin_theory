@@ -7,12 +7,16 @@ It is a diagnostic, not a formal simultaneous hypothesis test.
 """
 
 import argparse
-import csv
-import hashlib
 import json
 from pathlib import Path
 
 import numpy as np
+
+
+if __package__:
+    from . import prevention_paper_reproductions as paper
+else:
+    import prevention_paper_reproductions as paper
 
 
 def compare(result_path, paper_directory):
@@ -24,15 +28,11 @@ def compare(result_path, paper_directory):
 
     def read(name):
         path = directory / name
-        fingerprints[name] = hashlib.sha256(path.read_bytes()).hexdigest()
-        with path.open(newline="") as handle:
-            return [
-                {key: float(value) for key, value in row.items()} for row in csv.DictReader(handle)
-            ]
+        fingerprints[name] = paper.file_hash(path)
+        return [{key: float(value) for key, value in row.items()} for row in paper.read_rows(path)]
 
     def add(family, point, estimate, se, reference, reference_se):
-        combined = np.hypot(se, reference_se)
-        z = float(abs(estimate - reference) / combined)
+        z = float(paper.standardized_difference(estimate, se, reference, reference_se))
         checks.append(
             {
                 "family": family,
@@ -102,7 +102,7 @@ def compare(result_path, paper_directory):
                 result["finite_mean"]["probabilities"][i][j],
                 result["finite_mean"]["mc_se"][i][j],
                 p,
-                np.sqrt(p * (1 - p) / 600000),
+                paper.binomial_se(p, 600000),
             )
     return {
         "source_sha256": fingerprints,
@@ -120,9 +120,7 @@ def main():
     parser.add_argument("--output", default="output/heavy_tail_paper_comparison.json")
     args = parser.parse_args()
     result = compare(args.result_json, args.paper_figures_directory)
-    path = Path(args.output)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    paper.write_results(args.output, result)
     print(
         f"{result['number_of_checks']} comparisons; maximum standardized difference "
         f"{result['maximum_standardized_difference']:.3f}; "

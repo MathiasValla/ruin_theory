@@ -10,6 +10,7 @@ from matplotlib import pyplot as plt
 from matplotlib.axes import Axes
 from numpy.typing import ArrayLike
 
+from ._numeric import _as_1d_float
 from .climate_change import ClimateChangeRuinTable, WorseningParetoModel
 from .finite_discrete import (
     FiniteTimeDiscreteAppellResult,
@@ -50,17 +51,6 @@ from .results import GerberShiuResult, RuinEstimate, RuinSensitivityEstimate, Si
 
 def _axis(ax: Axes | None) -> Axes:
     return plt.gca() if ax is None else ax
-
-
-def _as_1d_float(values: ArrayLike, name: str) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if array.ndim != 1:
-        raise ValueError(f"{name} must be one-dimensional")
-    if array.size == 0:
-        raise ValueError(f"{name} must contain at least one value")
-    if not np.all(np.isfinite(array)):
-        raise ValueError(f"{name} must contain only finite values")
-    return array
 
 
 def _plot_reserve_path(

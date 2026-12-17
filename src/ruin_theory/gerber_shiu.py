@@ -5,12 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 import math
-import operator
 
 import numpy as np
 from numpy.typing import ArrayLike
 from scipy import stats
 
+from ._numeric import _nonnegative_array, _positive_int
 from .models import CramerLundbergProcess, RiskProcess
 from .results import GerberShiuResult, SimulationPath
 from .simulation import simulate_path
@@ -30,12 +30,6 @@ class GerberShiuExponentialClosedForm:
     prefactor: float
 
 
-def _rng(seed: int | None | np.random.Generator) -> np.random.Generator:
-    if isinstance(seed, np.random.Generator):
-        return seed
-    return np.random.default_rng(seed)
-
-
 def _validate_common(discount_rate: float, ci_level: float) -> tuple[float, float]:
     discount = float(discount_rate)
     if not math.isfinite(discount) or discount < 0.0:
@@ -46,29 +40,12 @@ def _validate_common(discount_rate: float, ci_level: float) -> tuple[float, floa
     return discount, level
 
 
-def _positive_int(value: int, name: str) -> int:
-    try:
-        result = operator.index(value)
-    except TypeError as exc:
-        raise TypeError(f"{name} must be an integer") from exc
-    if result <= 0:
-        raise ValueError(f"{name} must be positive")
-    return result
-
-
 def _penalty_function(penalty: PenaltyFunction | None) -> PenaltyFunction:
     if penalty is None:
         return lambda surplus, deficit: 1.0
     if not callable(penalty):
         raise TypeError("penalty must be callable or None")
     return penalty
-
-
-def _surplus_array(values: ArrayLike, fallback: float) -> np.ndarray:
-    array = np.asarray(fallback if values is None else values, dtype=float)
-    if np.any(~np.isfinite(array)) or np.any(array < 0.0):
-        raise ValueError("initial surplus values must be finite and non-negative")
-    return array
 
 
 def gerber_shiu_exponential_closed_form(
@@ -98,7 +75,7 @@ def gerber_shiu_exponential_closed_form(
         raise ValueError("premium_rate must be positive")
     discount, _ = _validate_common(discount_rate, 0.95)
     order = _positive_int(deficit_moment_order + 1, "deficit_moment_order + 1") - 1
-    surplus = _surplus_array(u, model.initial_capital)
+    surplus = _nonnegative_array(model.initial_capital if u is None else u, "initial surplus values")
 
     scale = float(model.prevention.severity_multiplier)
     if scale == 0.0 or model.claim_arrival_rate == 0.0:
@@ -271,7 +248,7 @@ def estimate_gerber_shiu(
     _validate_common(discount_rate, ci_level)
     _penalty_function(penalty)
 
-    rng = _rng(seed)
+    rng = np.random.default_rng(seed)
     paths = [
         simulate_path(
             model,

@@ -10,8 +10,9 @@ from typing import Callable
 import numpy as np
 from scipy import optimize
 
+from ._numeric import _copy_finite_vector, _copy_nonnegative_vector, _nonnegative_float, _positive_float
 from .distributions import ClaimDistribution
-from .formulas import adjustment_coefficient
+from .formulas import _lundberg_root, adjustment_coefficient
 from .models import CramerLundbergProcess, PreventionProgram
 
 
@@ -21,20 +22,6 @@ PreventionResponse = Callable[[float], float]
 
 class PreventionResponseWarning(UserWarning):
     """Warning emitted when a prevention response fails numerical shape checks."""
-
-
-def _positive_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result <= 0.0:
-        raise ValueError(f"{name} must be finite and positive")
-    return result
-
-
-def _nonnegative_float(value: float, name: str) -> float:
-    result = float(value)
-    if not np.isfinite(result) or result < 0.0:
-        raise ValueError(f"{name} must be finite and non-negative")
-    return result
 
 
 def _frequency_value(function: FrequencyFunction, amount: float) -> float:
@@ -218,25 +205,11 @@ class ExpectedSurplusPreventionResult:
     model: CramerLundbergProcess
 
 
-@dataclass(frozen=True)
-class PeriodicPreventionResult:
-    """Discrete periodic KKT prevention calendar."""
-
-    amounts: np.ndarray
-    effective_amounts: np.ndarray
-    weights: np.ndarray
+class _FrequencyCalendar:
     durations: np.ndarray
-    annual_budget: float
-    budget_spent: float
-    max_prevention: float
+    effective_amounts: np.ndarray
     effectiveness: float | None
     prevention_response: PreventionResponse | None
-    tau: float | None
-    lag_steps: int
-    baseline_pressure: float
-    controlled_pressure: float
-    constant_pressure: float
-    pressure_reduction: float
 
     @property
     def frequency_multipliers(self) -> np.ndarray:
@@ -272,6 +245,26 @@ class PeriodicPreventionResult:
 
 
 @dataclass(frozen=True)
+class PeriodicPreventionResult(_FrequencyCalendar):
+    """Discrete periodic KKT prevention calendar."""
+
+    amounts: np.ndarray
+    effective_amounts: np.ndarray
+    weights: np.ndarray
+    durations: np.ndarray
+    annual_budget: float
+    budget_spent: float
+    max_prevention: float
+    effectiveness: float | None
+    prevention_response: PreventionResponse | None
+    tau: float | None
+    lag_steps: int
+    baseline_pressure: float
+    controlled_pressure: float
+    constant_pressure: float
+    pressure_reduction: float
+
+@dataclass(frozen=True)
 class HeavyTailPreventionResult:
     """Heavy-tail periodic prevention calendar and ruin-time asymptotic."""
 
@@ -297,7 +290,7 @@ class HeavyTailPreventionResult:
 
 
 @dataclass(frozen=True)
-class DynamicPreventionResult:
+class DynamicPreventionResult(_FrequencyCalendar):
     """Finite-horizon dynamic seasonal prevention program."""
 
     amounts: np.ndarray
@@ -317,35 +310,6 @@ class DynamicPreventionResult:
     @property
     def effective_amounts(self) -> np.ndarray:
         return self.amounts
-
-    @property
-    def frequency_multipliers(self) -> np.ndarray:
-        if self.prevention_response is not None:
-            return _response_values(
-                self.prevention_response,
-                self.amounts,
-                "prevention_response",
-            )
-        if self.effectiveness is None:
-            raise ValueError("effectiveness is required for exponential calendars")
-        return np.exp(-self.effectiveness * self.amounts)
-
-    def frequency_windows(
-        self,
-        *,
-        start: float = 0.0,
-        period: float = 1.0,
-    ) -> tuple[tuple[float, float, float], ...]:
-        start_value = float(start)
-        if not np.isfinite(start_value):
-            raise ValueError("start must be finite")
-        period_value = _positive_float(period, "period")
-        edges = start_value + period_value * np.r_[0.0, np.cumsum(self.durations)]
-        return tuple(
-            (float(edges[i]), float(edges[i + 1]), float(multiplier))
-            for i, multiplier in enumerate(self.frequency_multipliers)
-        )
-
 
 @dataclass(frozen=True)
 class TwoClaimPreventionResult:
@@ -451,39 +415,26 @@ def _constant_prevention_model(
     return prevention_program, model
 
 
-def _as_1d_float_array(
-    values: np.ndarray | list[float] | tuple[float, ...],
-    name: str,
+def _calendar_durations(
+    durations, size: int, *, year_rtol: float | None = 0.0
 ) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
-    if array.ndim != 1:
-        raise ValueError(f"{name} must be one-dimensional")
-    if array.size == 0:
-        raise ValueError(f"{name} must contain at least one value")
-    if not np.all(np.isfinite(array)):
-        raise ValueError(f"{name} must contain only finite values")
-    return array.astype(float, copy=True)
+    """Uniform periods by default. Simulation may use a nonannual cycle."""
+    if durations is None:
+        return np.full(size, 1.0 / size)
+    lengths = _copy_finite_vector(durations, "durations")
+    if lengths.size != size or np.any(lengths <= 0):
+        raise ValueError("durations must be positive and match the calendar length")
+    if year_rtol is not None and not np.isclose(lengths.sum(), 1, rtol=year_rtol, atol=1e-12):
+        raise ValueError("durations must sum to one year")
+    return lengths
 
 
 def _periodic_inputs(
     weights: np.ndarray | list[float] | tuple[float, ...],
     durations: np.ndarray | list[float] | tuple[float, ...] | None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    pressure = _as_1d_float_array(weights, "weights")
-    if np.any(pressure < 0.0):
-        raise ValueError("weights must be non-negative")
-
-    if durations is None:
-        period_lengths = np.full(pressure.size, 1.0 / pressure.size)
-    else:
-        period_lengths = _as_1d_float_array(durations, "durations")
-        if period_lengths.shape != pressure.shape:
-            raise ValueError("durations must have the same shape as weights")
-        if np.any(period_lengths <= 0.0):
-            raise ValueError("durations must be positive")
-        if not np.isclose(period_lengths.sum(), 1.0, rtol=1e-8, atol=1e-12):
-            raise ValueError("durations must sum to one year")
-
+    pressure = _copy_nonnegative_vector(weights, "weights")
+    period_lengths = _calendar_durations(durations, pressure.size, year_rtol=1e-8)
     return pressure, period_lengths
 
 
@@ -621,8 +572,10 @@ def _numerical_derivative(
 
 
 def _mixture_claim_distribution(
-    distributions: tuple[ClaimDistribution, ClaimDistribution],
-    rates: tuple[float, float],
+    distributions: tuple[ClaimDistribution, ...],
+    rates: tuple[float, ...] | np.ndarray,
+    *,
+    name: str = "two_claim_mixture",
 ) -> ClaimDistribution:
     weights = np.asarray(rates, dtype=float)
     if np.any(~np.isfinite(weights)) or np.any(weights < 0.0):
@@ -642,7 +595,7 @@ def _mixture_claim_distribution(
         ))
 
     def sampler(rng: np.random.Generator, n: int) -> np.ndarray:
-        choices = rng.choice(2, size=n, p=weights)
+        choices = rng.choice(len(distributions), size=n, p=weights)
         values = np.empty(n, dtype=float)
         for index, distribution in enumerate(distributions):
             mask = choices == index
@@ -660,7 +613,7 @@ def _mixture_claim_distribution(
         return float(sum(weight * law.laplace(s) for weight, law in active))
 
     return ClaimDistribution(
-        name="two_claim_mixture",
+        name=name,
         mean_value=mean,
         variance_value=variance,
         sampler=sampler,
@@ -700,31 +653,7 @@ def _two_claim_adjustment_coefficient(
             - premium * r
         )
 
-    lower = tol
-    lower_value = equation(lower)
-    for _ in range(20):
-        if np.isfinite(lower_value) and lower_value < 0.0:
-            break
-        lower *= 0.1
-        lower_value = equation(lower)
-    else:
-        raise ValueError("could not bracket the adjustment coefficient near zero")
-
-    upper = 1.0
-    bracket_low = lower
-    for _ in range(80):
-        value = equation(upper)
-        if np.isfinite(value) and value > 0.0:
-            break
-        if np.isposinf(value):
-            upper = 0.5 * (bracket_low + upper)
-            continue
-        if np.isfinite(value):
-            bracket_low = upper
-        upper *= 2.0
-    else:
-        raise ValueError("could not bracket the adjustment coefficient")
-    return float(optimize.brentq(equation, lower, upper, xtol=tol, rtol=max(tol, 4 * np.finfo(float).eps)))
+    return _lundberg_root(equation, None, tol)
 
 
 def _exponential_response(effectiveness: float) -> PreventionResponse:
@@ -781,7 +710,7 @@ def periodic_pressure_weights(
     if severity_weights is None:
         multipliers = np.ones_like(rates)
     else:
-        multipliers = _as_1d_float_array(severity_weights, "severity_weights")
+        multipliers = _copy_finite_vector(severity_weights, "severity_weights")
         if multipliers.shape != rates.shape:
             raise ValueError("severity_weights must have the same shape as frequency_rates")
         if np.any(multipliers < 0.0):
@@ -802,10 +731,10 @@ def periodic_controlled_pressure(
 ) -> float:
     """Evaluate the controlled periodic pressure for a fixed calendar."""
 
-    pressure = _as_1d_float_array(weights, "weights")
+    pressure = _copy_finite_vector(weights, "weights")
     if np.any(pressure < 0.0):
         raise ValueError("weights must be non-negative")
-    prevention = _as_1d_float_array(amounts, "amounts")
+    prevention = _copy_finite_vector(amounts, "amounts")
     if prevention.shape != pressure.shape:
         raise ValueError("amounts must have the same shape as weights")
     if np.any(prevention < 0.0):
@@ -885,51 +814,8 @@ def periodic_lundberg_coefficient(
     def kappa(r: float) -> float:
         return frequency * (claim_distribution.mgf(r) - 1.0) - net_premium * r
 
-    lower = tol
-    lower_value = kappa(lower)
-    for _ in range(20):
-        if np.isfinite(lower_value) and lower_value < 0.0:
-            break
-        lower *= 0.1
-        lower_value = kappa(lower)
-    else:
-        raise ValueError("could not bracket the periodic Lundberg coefficient near zero")
-
-    def finite_positive_upper(low: float, high: float) -> float:
-        for _ in range(80):
-            midpoint = 0.5 * (low + high)
-            midpoint_value = kappa(midpoint)
-            if np.isfinite(midpoint_value):
-                if midpoint_value > 0.0:
-                    return midpoint
-                low = midpoint
-            else:
-                high = midpoint
-        raise ValueError("could not bracket the periodic Lundberg coefficient")
-
-    if upper is None:
-        high = 1.0
-        bracket_low = lower
-        for _ in range(80):
-            value = kappa(high)
-            if np.isfinite(value) and value > 0.0:
-                break
-            if np.isposinf(value):
-                high = finite_positive_upper(bracket_low, high)
-                break
-            if np.isfinite(value):
-                bracket_low = high
-            high *= 2.0
-        else:
-            raise ValueError("could not bracket the periodic Lundberg coefficient")
-    else:
-        high = _positive_float(upper, "upper")
-        value = kappa(high)
-        if np.isposinf(value):
-            high = finite_positive_upper(lower, high)
-        elif not np.isfinite(value) or value <= 0.0:
-            raise ValueError("upper does not bracket the periodic Lundberg coefficient")
-    return float(optimize.brentq(kappa, lower, high, xtol=tol, rtol=max(tol, 4 * np.finfo(float).eps)))
+    high = None if upper is None else _positive_float(upper, "upper")
+    return _lundberg_root(kappa, high, tol, name="periodic Lundberg coefficient")
 
 
 def optimize_constant_prevention(
