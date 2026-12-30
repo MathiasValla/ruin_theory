@@ -255,6 +255,14 @@ def _integrated_tail_survival(
         mean = float(np.mean(samples))
         if mean > 0.0:
             tail = np.mean(np.maximum(samples[:, None] - x, 0.0), axis=0) / mean
+    elif name == "two_claim_mixture":
+        components = distribution.metadata["components"]
+        weights = np.asarray(distribution.metadata["weights"])
+        mean = distribution.mean()
+        tail = sum(
+            weight * law.mean() / mean * _integrated_tail_survival(law, x, scale=scale)
+            for weight, law in zip(weights, components) if weight > 0
+        )
     elif name == "phase_type":
         initial, matrix = _phase_type_components(distribution, scale=scale)
         beta = _phase_type_equilibrium_initial(initial, matrix)
