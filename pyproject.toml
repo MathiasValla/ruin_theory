@@ -66,7 +66,7 @@ pythonpath = ["src", "."]
 [tool.ruff]
 line-length = 100
 target-version = "py310"
-extend-exclude = ["notebooks/**/*.ipynb"]
+extend-exclude = ["notebooks/**/*.ipynb", "apps/prevention/notebooks/*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E4", "E9", "F"]
@@ -136,3 +136,18 @@ exclude = ["/research"]
 "notebooks/validation/u04_initial_reserve.ipynb" = "ruin_theory/lessons/notebooks/validation/u04_initial_reserve.ipynb"
 "apps/u05/app.py" = "ruin_theory/lessons/apps/u05/app.py"
 "notebooks/validation/u05_severity_mixture.ipynb" = "ruin_theory/lessons/notebooks/validation/u05_severity_mixture.ipynb"
+"apps/prevention/_portfolio_ui.py" = "ruin_theory/lessons/apps/prevention/_portfolio_ui.py"
+"apps/prevention/_practice.py" = "ruin_theory/lessons/apps/prevention/_practice.py"
+"apps/prevention/_svg.py" = "ruin_theory/lessons/apps/prevention/_svg.py"
+"apps/prevention/_ui.py" = "ruin_theory/lessons/apps/prevention/_ui.py"
+"apps/prevention/assets/lesson.css" = "ruin_theory/lessons/apps/prevention/assets/lesson.css"
+"apps/prevention/assets/portfolio.css" = "ruin_theory/lessons/apps/prevention/assets/portfolio.css"
+"apps/prevention/model.py" = "ruin_theory/lessons/apps/prevention/model.py"
+"apps/prevention/notebooks/P01.ipynb" = "ruin_theory/lessons/apps/prevention/notebooks/P01.ipynb"
+"apps/prevention/notebooks/P02.ipynb" = "ruin_theory/lessons/apps/prevention/notebooks/P02.ipynb"
+"apps/prevention/notebooks/P03.ipynb" = "ruin_theory/lessons/apps/prevention/notebooks/P03.ipynb"
+"apps/prevention/notebooks/P04.ipynb" = "ruin_theory/lessons/apps/prevention/notebooks/P04.ipynb"
+"apps/prevention/references.bib" = "ruin_theory/lessons/apps/prevention/references.bib"
+"apps/prevention/run.py" = "ruin_theory/lessons/apps/prevention/run.py"
+"apps/prevention/syllabus.py" = "ruin_theory/lessons/apps/prevention/syllabus.py"
+"apps/prevention/teaching.py" = "ruin_theory/lessons/apps/prevention/teaching.py"

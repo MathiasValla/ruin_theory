@@ -1,6 +1,8 @@
 """Launch a standalone lesson or a linked unit locally."""
 
 import argparse
+import os
+import sys
 
 from ._foundations import LESSONS, ULTIMATE, linked_unit, location
 
@@ -8,12 +10,14 @@ PORTS = {code: 8732 + i for i, code in enumerate(LESSONS)}
 PORTS["FOUNDATIONS"] = 8742
 PORTS.update({code: 8743 + i for i, code in enumerate(ULTIMATE)})
 PORTS["ULTIMATE"] = 8748
+PREVENTION = {"P01": 8751, "P03": 8753, "P04": 8754, "PREVENTION": 8756}
+PORTS.update(PREVENTION)
 UNITS = {"FOUNDATIONS": LESSONS, "ULTIMATE": ULTIMATE}
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Run Ruin 101 locally. Use foundations for F01–F10 or ultimate for U01–U05."
+        description="Run Ruin 101 locally. Use foundations for F01–F10, ultimate for U01–U05 or prevention for P01–P04 including the P02 notebook."
     )
     parser.add_argument("lesson", type=str.upper, choices=PORTS)
     parser.add_argument("--port", type=int, help="Override the local port.")
@@ -26,6 +30,11 @@ def main():
         import uvicorn
     except ImportError:
         parser.error("Install the interface with python -m pip install 'ruin-theory[lessons]'.")
+    if args.lesson in PREVENTION:
+        # Keep the standalone bundle's sibling imports isolated from the other units.
+        script = location("prevention").with_name("run.py")
+        code = "ALL" if args.lesson == "PREVENTION" else args.lesson
+        os.execv(sys.executable, [sys.executable, str(script), code, "--port", str(port)])
     if args.lesson in UNITS:
         uvicorn.run(linked_unit(UNITS[args.lesson]), host="127.0.0.1", port=port)
     else:

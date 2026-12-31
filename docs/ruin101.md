@@ -133,3 +133,25 @@ Each lesson page gives its own command. Use `--port 8750` if needed.
 Stop a launcher with Ctrl+C. The same commands work with an installed
 wheel and the optional lesson dependencies. Shiny and Jupyter are
 optional for ordinary calculations with the package.
+
+## Prevention decisions
+
+Keep the €1,250 premium of U03 and U05. What if the insurer can use
+some of that income to prevent arrivals? Start the English unit with
+
+```bash
+python -m ruin_theory.lessons prevention
+```
+
+| Lesson | Decision |
+| --- | --- |
+| [P01 · Constant prevention in the Gauchon model](http://127.0.0.1:8756/p01/) | Find the minimum loss ratio and check profitability. |
+| [P02 · Testing a prevention response](http://127.0.0.1:8756/p02/) | Download the notebook. Compare activation thresholds, caps and shape diagnostics. |
+| [P03 · Profit versus solvency](http://127.0.0.1:8756/p03/) | Compare the expected balance with survival. |
+| [P04 · Targeting large claims](http://127.0.0.1:8756/p04/) | Change only the costly stream from U05. Test three objectives at a specified capital. |
+
+Use the same launcher with P01, P03 or P04 for one standalone app.
+P02 is a Jupyter practical. All four notebooks contain worked solutions.
+The exercises use synthetic inputs and independent teaching calculations.
+See the [source folder](https://github.com/MathiasValla/ruin_theory/tree/main/apps/prevention)
+for references and checks.
