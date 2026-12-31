@@ -22,6 +22,8 @@ nav:
       - U03 · Ultimate ruin with exponential claims: labs/u03.md
       - U04 · Choosing an initial reserve: labs/u04.md
       - U05 · Two types of exponential severity: labs/u05.md
+      - U06 · A geometric sum by hand: labs/u06.md
+      - U07 · A simulated event versus an ultimate probability: labs/u07.md
   - Features: features.md
   - References: references.md
   - Validation: validation.md

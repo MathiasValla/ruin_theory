@@ -28,3 +28,15 @@ Run a lightweight execution check without Jupyter using:
 ```bash
 python scripts/check_validation_notebooks.py
 ```
+
+## Ultimate ruin
+
+Run the five apps with `python -m ruin_theory.lessons ultimate`. The two final practicals are available from U05.
+
+- [U01 · The equilibrium claim](../../docs/labs/u01.md) · [Notebook](u01_equilibrium_claim.ipynb)
+- [U02 · Ladder heights and the geometric sum](../../docs/labs/u02.md) · [Notebook](u02_ladder_heights.ipynb)
+- [U03 · Ultimate ruin with exponential claims](../../docs/labs/u03.md) · [Notebook](u03_exponential_ruin.ipynb)
+- [U04 · Choosing an initial reserve](../../docs/labs/u04.md) · [Notebook](u04_initial_reserve.ipynb)
+- [U05 · Two types of exponential severity](../../docs/labs/u05.md) · [Notebook](u05_severity_mixture.ipynb)
+- [U06 · A geometric sum by hand](../../docs/labs/u06.md) · Notebook practical · [Notebook](./u06_geometric_sum.ipynb)
+- [U07 · A simulated event versus an ultimate probability](../../docs/labs/u07.md) · Notebook practical · [Notebook](./u07_simulating_ultimate_ruin.ipynb)

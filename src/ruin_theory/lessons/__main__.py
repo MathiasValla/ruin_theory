@@ -17,7 +17,7 @@ UNITS = {"FOUNDATIONS": LESSONS, "ULTIMATE": ULTIMATE}
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Run Ruin 101 locally. Use foundations for F01–F10, ultimate for U01–U05 or prevention for P01–P04 including the P02 notebook."
+        description="Run Ruin 101 locally. Use foundations for F01–F10, ultimate for U01–U07 including two notebook practicals or prevention for P01–P04 including the P02 notebook."
     )
     parser.add_argument("lesson", type=str.upper, choices=PORTS)
     parser.add_argument("--port", type=int, help="Override the local port.")

@@ -44,8 +44,7 @@ def test_unit_assets(code):
     body = "".join("".join(c["source"]) for c in cells)
     for section in ("## Exercises", "## Worked solutions", "**Reading.**"):
         assert section in body
-    if code != "U05":
-        assert f"**Next · U0{int(code[-1]) + 1}" in body
+    assert f"**Next · U0{int(code[-1]) + 1}" in body
     doc = (ROOT / "docs/labs" / f"{key}.md").read_text()
     assert doc.startswith(f"# {code} · {title}") and f":{PORTS[code]}/" in doc
     assert f":8748/{key}/" in (ROOT / "docs/ruin101.md").read_text()
@@ -188,3 +187,97 @@ def test_mixture_by_independent_quadratic(share):
 def test_bad_controls(f, args):
     with pytest.raises(ValueError):
         f(*args)
+
+
+@pytest.mark.parametrize("key", ["u06", "u07"])
+def test_ultimate_notebook_practicals(key):
+    (book,) = (ROOT / "notebooks/validation").glob(f"{key}_*.ipynb")
+    cells = json.loads(book.read_bytes())["cells"]
+    title = cells[0]["source"][0].strip().removeprefix("# ")
+    assert title.startswith(key.upper() + " · ")
+    assert (ROOT / f"docs/labs/{key}.md").read_text().startswith("# " + title)
+    assert f"{title}: labs/{key}.md" in (ROOT / "mkdocs.yml").read_text()
+    assert f'"notebooks/validation/{book.name}"' in (ROOT / "pyproject.toml").read_text()
+    assert book.name in (ROOT / "src/ruin_theory/lessons/_ultimate_ui.py").read_text()
+    assert key.upper() not in PORTS
+    assert not any(c.get("outputs") for c in cells)
+    body = "".join("".join(c["source"]) for c in cells)
+    for section in ("## Exercises", "## Worked solutions", "## Doctoral extension", "**Reading.**"):
+        assert section in body
+    if key == "u06":
+        assert "**Next · U07" in body
+    else:
+        assert "**Finish the unit.**" in body
+
+
+def test_u06_strict_lattice_and_rounding_bounds():
+    from scipy.integrate import quad
+
+    law = [0.7, 0.3]
+    grid = rt.discrete_pollaczek_khinchine_ultimate_ruin(law, [0, 1, 1.99, 2], rho=0.5)
+    np.testing.assert_allclose(grid, [3 / 13, 9 / 169, 9 / 169, 27 / 2197])
+
+    # Independent renewal check at u=2 with the two pieces of the equilibrium density.
+    def survival(x):
+        return 0.5 * (np.exp(0.35 * x) - 0.2 * max(x - 1, 0) * np.exp(0.35 * (x - 1)))
+
+    convolution = sum(
+        density * quad(lambda t: survival(2 - t), j, j + 1)[0] for j, density in enumerate(law)
+    )
+    assert survival(2) == pytest.approx(0.5 + 0.5 * convolution, abs=1e-13)
+    answer = 1 - survival(2)
+    assert answer == pytest.approx(0.13503040112408737)
+    previous = (0.0, 1.0)
+    for m in 2 ** np.arange(9):
+        down = np.repeat(np.array(law) / m, m)
+        lo, hi = (
+            rt.discrete_pollaczek_khinchine_ultimate_ruin(h, [2], step=1 / m, rho=0.5)[0]
+            for h in (down, np.r_[0.0, down])
+        )
+        assert previous[0] < lo < answer < hi < previous[1]
+        previous = lo, hi
+    assert hi - lo < 0.00085
+
+
+def test_u07_distinct_targets_and_survivor_continuation():
+    model = portfolio()
+    p = benchmark(3)
+    q = 0.8 * np.exp(-0.6)
+    assert (q - p) / (1 - p) == pytest.approx(0.21384281630623625)
+    n = 2000
+    early, paths = rt.estimate_ruin_probability(
+        model, 10, n_simulations=n, seed=108, return_paths=True
+    )
+    pk = rt.pollaczek_khinchine_monte_carlo(model, [3], n_simulations=n, seed=202)[0]
+    for estimate, target in [(early.probability, p), (pk, q)]:
+        assert abs(estimate - target) < 5 * np.sqrt(target * (1 - target) / n)
+    assert round(n * early.probability) == 559
+    assert round(n * pk) == 888
+    score = np.array([1 if x.ruined else 0.8 * np.exp(-0.2 * x.terminal_reserve) for x in paths])
+    assert abs(score.mean() - q) < 5 * score.std(ddof=1) / np.sqrt(n)
+    assert score.mean() - early.probability == pytest.approx(0.15360252255801002)
+
+
+@pytest.mark.parametrize(
+    "lesson, expected",
+    [
+        ("u01", [r"\frac", r"\mu", r"\int", r"\rho"]),
+        ("u02", [r"\rho", r"\cdots", r"\sum"]),
+        ("u03", [r"\rho\gamma", r"\frac", r"\tau\le T"]),
+        ("u04", [r"\lceil", r"\rceil", r"\log\rho"]),
+        ("u05", [r"\psi", r"\rho", r"\lambda"]),
+        ("u06", [r"\lfloor", r"\rho", r"\phi"]),
+        ("u07", [r"\tau", r"\rho", r"\Delta_T"]),
+    ],
+)
+def test_ultimate_math_markup(lesson, expected):
+    """Catch backslashes turned into control characters or lost in text generation."""
+    (book,) = (ROOT / "notebooks/validation").glob(f"{lesson}_*.ipynb")
+    cells = json.loads(book.read_bytes())["cells"]
+    blocks = ["".join(c["source"]) for c in cells if c["cell_type"] == "markdown"]
+    for block in blocks:
+        assert all(char == "\n" or ord(char) >= 32 for char in block)
+        assert block.count("$") % 2 == 0
+        assert "\nho" not in block and "\nceil" not in block
+    for command in expected:
+        assert any(command in block for block in blocks)

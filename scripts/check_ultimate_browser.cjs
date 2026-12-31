@@ -53,6 +53,13 @@ async function main() {
       await page.locator(".modal-backdrop").waitFor({state:"detached"})
       await page.locator(".modal").waitFor({state:"hidden"})
       assert(JSON.parse(await download("notebook")).cells[0].source[0].startsWith("# "+code))
+      if (code === "U05") {
+        if (!single) await page.locator('a[href="#practicals"]').click()
+        for (const name of ["u06_geometric_sum", "u07_simulating_ultimate_ruin"]) {
+          const content = await download(name.slice(0,3))
+          assert.equal(content, await fs.readFile("notebooks/validation/"+name+".ipynb","utf8"))
+        }
+      }
       const names = new Set()
       for(const answer of answers[i-1]){
         const before = await page.innerText("#current")

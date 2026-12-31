@@ -78,7 +78,17 @@ def controls(settings, questions, linked=(), redraw=True):
 
 
 def lesson_page(
-    code, title, prompt, stylesheet, modes, settings, questions, *, linked=(), redraw=True
+    code,
+    title,
+    prompt,
+    stylesheet,
+    modes,
+    settings,
+    questions,
+    *,
+    linked=(),
+    redraw=True,
+    after=None,
 ):
     return layout(
         code,
@@ -87,10 +97,11 @@ def lesson_page(
         stylesheet,
         visual(modes),
         controls(settings, questions, linked, redraw),
+        after=after,
     )
 
 
-def layout(code, title, prompt, stylesheet, figure, panel):
+def layout(code, title, prompt, stylesheet, figure, panel, *, after=None):
     return ui.page_fluid(
         lesson_header(code),
         ui.tags.style(stylesheet.read_text(encoding="utf-8")),
@@ -114,6 +125,7 @@ def layout(code, title, prompt, stylesheet, figure, panel):
                 ui.output_ui("ledger"),
                 class_="panel ledger",
             ),
+            after,
             class_="wrap",
         ),
         title=f"{code} · {title} | Ruin 101",

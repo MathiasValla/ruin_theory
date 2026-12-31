@@ -139,6 +139,23 @@ def lesson(code, notebook_path):
         "U04": "Keep the exponential model. The ceiling applies to a first deficit at any future date.",
         "U05": "Keep the €1,000 mean. Choose a group independently for each new payment.",
     }
+    follow_up = None
+    if code == "U05":
+        follow_up = ui.tags.section(
+            ui.h2("Finish the unit in Jupyter"),
+            ui.p("Download both notebooks and run them in order with the same Python environment."),
+            ui.p(
+                ui.download_button("u06", "U06 · Notebook", class_="btn-primary"),
+                " A geometric sum by hand. Start a separate three-mass account.",
+            ),
+            ui.p(
+                ui.download_button("u07", "U07 · Notebook", class_="btn-primary"),
+                " Simulate lifetime risk. Return to the exponential account and €3,000.",
+            ),
+            id="practicals",
+            class_="panel ledger",
+            style="padding: 20px; scroll-margin-top: 85px",
+        )
     page = lesson_page(
         code,
         title,
@@ -149,6 +166,7 @@ def lesson(code, notebook_path):
         questions,
         linked=linked,
         redraw=False,
+        after=follow_up,
     )
 
     def server(input, output, session):
@@ -237,5 +255,15 @@ def lesson(code, notebook_path):
         @render.download_button(filename=notebook_path.name)
         def notebook():
             return str(notebook_path)
+
+        if code == "U05":
+
+            @render.download_button(filename="u06_geometric_sum.ipynb")
+            def u06():
+                return str(notebook_path.with_name("u06_geometric_sum.ipynb"))
+
+            @render.download_button(filename="u07_simulating_ultimate_ruin.ipynb")
+            def u07():
+                return str(notebook_path.with_name("u07_simulating_ultimate_ruin.ipynb"))
 
     return App(page, server)

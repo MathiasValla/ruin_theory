@@ -102,6 +102,8 @@ the notebook exercises in a separate practical.
 | [U03 · Ultimate ruin with exponential claims](labs/u03.md) | Why does a profitable insurer starting with zero capital have a chance of survival? | [Open U03](http://127.0.0.1:8748/u03/) |
 | [U04 · Choosing an initial reserve](labs/u04.md) | What is the smallest opening reserve that keeps ultimate ruin within budget? | [Open U04](http://127.0.0.1:8748/u04/) |
 | [U05 · Two types of exponential severity](labs/u05.md) | Will €10,500 still meet a 10% target if one claim in five comes from a costlier group? | [Open U05](http://127.0.0.1:8748/u05/) |
+| [U06 · A geometric sum by hand](labs/u06.md) | How can we calculate a ruin probability using only three masses? | [Notebook via U05](http://127.0.0.1:8748/u05/#practicals) |
+| [U07 · A simulated event versus an ultimate probability](labs/u07.md) | Can an ultimate probability be simulated without waiting forever? | [Notebook via U05](http://127.0.0.1:8748/u05/#practicals) |
 
 Return to F04’s two bills briefly in U01. F03’s Pareto example tests
 what happens without a second moment. U02–U04 use the default exponential
@@ -123,13 +125,28 @@ U05 changes only the payment law. With 20% specialist claims of mean
 Both have the same chance of a positive record. Compare the sizes of
 those records to explain the difference.
 
+### Finish in Jupyter
+
+U06 and U07 are notebook practicals. On U05 choose **U06–07 ↓** or scroll
+below the table and download both notebooks. Open them in Jupyter with the
+same environment. Allow 45 minutes each. Run each from the first cell.
+
+U06 uses a separate three-mass account with ρ = 0.5. Rounding heights can
+create a mass at zero even when the record count is positive. U07 restores
+the exponential account, ρ = 0.8 and €3,000. It ends at €10,500 again.
+
+**Final check.** Can a ten-year simulation below 10% or a downward-rounded
+ultimate estimate below 10% certify the lifetime ceiling? Both methods can
+miss failures. A lower bound above 10% would rule the policy out. A valid
+upper bound at or below 10% would certify the ceiling.
+
 ## Run one lesson separately
 
 Use the individual code instead of `foundations`, for example
 `python -m ruin_theory.lessons F09`. Open the address printed by that
 command. The standalone ports run from 8732 for F01 through 8741 for F10,
 then 8743 for U01 through 8747 for U05.
-Each lesson page gives its own command. Use `--port 8750` if needed.
+Each app page gives its own command. Open U06 and U07 from U05. Use `--port 8750` if needed.
 Stop a launcher with Ctrl+C. The same commands work with an installed
 wheel and the optional lesson dependencies. Shiny and Jupyter are
 optional for ordinary calculations with the package.

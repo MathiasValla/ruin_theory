@@ -108,7 +108,10 @@ def reading_order(code):
         ui.div(
             link(codes[index - 1], f"← {codes[index - 1]}") if index else ui.span("Start"),
             ui.tags.details(
-                ui.tags.summary(f"{unit_name(code)} · {index + 1} of {len(codes)}"),
+                ui.tags.summary(
+                    f"{unit_name(code)} · {index + 1} of {len(codes)}"
+                    + (" apps" if code in ULTIMATE else "")
+                ),
                 ui.div(
                     *(
                         link(k, f"{k} · {value[0]}")
@@ -121,6 +124,8 @@ def reading_order(code):
             ),
             link(codes[index + 1], f"{codes[index + 1]} →")
             if index < len(codes) - 1
+            else ui.a("U06–07 ↓", href="#practicals")
+            if code == "U05"
             else ui.span("End"),
             class_="unit-links",
         ),
