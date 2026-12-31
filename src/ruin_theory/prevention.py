@@ -132,6 +132,15 @@ def validate_prevention_response(
     if curvature.size > 2:
         curvature_scale = max(1.0, float(np.max(np.abs(curvature))))
         if float(np.max(np.abs(np.diff(curvature)))) > 0.5 * curvature_scale:
+            refined = _response_values(
+                prevention_response, np.linspace(0.0, cap, 2 * n_grid - 1), name,
+                strictly_positive=strictly_positive,
+            )
+            fine_curvature = np.diff(refined, n=2) / (step / 2) ** 2
+            fine_jump = float(np.max(np.abs(np.diff(fine_curvature))))
+            coarse_jump = float(np.max(np.abs(np.diff(curvature))))
+            if fine_jump < 0.95 * coarse_jump:
+                return values
             warnings.warn(
                 f"{name} does not appear to be C2 on [0, {cap:g}]",
                 PreventionResponseWarning,
@@ -625,6 +634,7 @@ def _mixture_claim_distribution(
         metadata={
             "weights": weights.copy(),
             "component_names": tuple(law.name for law in distributions),
+            "components": distributions,
         },
     )
 
@@ -645,6 +655,10 @@ def _two_claim_adjustment_coefficient(
     mean_drift -= lambda2 * large_claim_distribution.mean()
     if mean_drift <= 0.0:
         raise ValueError("net profit condition must hold")
+    if small_claim_distribution.name == large_claim_distribution.name == "exponential":
+        return _exponential_pair_root(
+            premium, lambda1, lambda2, small_claim_distribution, large_claim_distribution
+        )[0]
 
     def equation(r: float) -> float:
         return (
@@ -654,6 +668,24 @@ def _two_claim_adjustment_coefficient(
         )
 
     return _lundberg_root(equation, None, tol)
+
+
+def _exponential_pair_root(premium, lambda1, lambda2, small, large):
+    """Stable quadratic root and log distance to the nearest MGF pole."""
+    from decimal import Decimal, localcontext
+    with localcontext() as ctx:
+        ctx.prec = 70
+        c, l1, l2, r1, r2 = map(Decimal, map(str, (
+            premium, lambda1, lambda2, small.metadata["rate"], large.metadata["rate"]
+        )))
+        if not l1 or not l2:
+            rate, arrival = (r2, l2) if not l1 else (r1, l1)
+            root = rate - arrival / c
+            return float(root), float((1 - root / rate).ln())
+        b = c * (r1 + r2) - l1 - l2
+        d = c * r1 * r2 - l1 * r2 - l2 * r1
+        root = 2 * d / (b + (b * b - 4 * c * d).sqrt())
+        return float(root), float((1 - root / min(r1, r2)).ln())
 
 
 def _exponential_response(effectiveness: float) -> PreventionResponse:
@@ -891,6 +923,12 @@ def optimize_constant_prevention(
     )
 
     coefficient: float | None = None
+    if value >= 1.0:
+        warnings.warn(
+            "The selected prevention does not satisfy the net profit condition; "
+            "ultimate ruin is certain for this policy.",
+            PreventionResponseWarning, stacklevel=2,
+        )
     if compute_adjustment and value < 1.0:
         try:
             coefficient = adjustment_coefficient(model)
@@ -1232,7 +1270,12 @@ def optimize_two_claim_prevention(
     response_tolerance: float = 1e-8,
     tol: float = 1e-10,
 ) -> TwoClaimPreventionResult:
-    """Optimize prevention that reduces only large-claim frequency."""
+    """Optimize prevention that reduces only large-claim frequency.
+
+    The default zero_surplus objective minimizes ruin at u=0, independently
+    of initial_capital. Use ruin_probability for exact hyperexponential
+    ruin at the supplied capital; adjustment_coefficient is asymptotic.
+    """
 
     if not isinstance(small_claim_distribution, ClaimDistribution):
         raise TypeError("small_claim_distribution must be a ClaimDistribution")
@@ -1262,6 +1305,12 @@ def optimize_two_claim_prevention(
         )
 
     objective_name = objective.lower()
+    if objective_name == "zero_surplus" and initial > 0:
+        warnings.warn(
+            "zero_surplus optimizes at u=0, not initial_capital; use "
+            "objective='ruin_probability' for exponential claim components.",
+            PreventionResponseWarning, stacklevel=2,
+        )
 
     def lambda2(amount: float) -> float:
         return _frequency_value(large_claim_frequency_function, amount)
@@ -1292,13 +1341,40 @@ def optimize_two_claim_prevention(
 
     if objective_name == "zero_surplus":
         objective_function = loss_ratio
+    elif objective_name == "ruin_probability":
+        from .distributions import phase_type
+        from .formulas import ultimate_ruin_phase_type
+        if any(law.name != "exponential" for law in
+               (small_claim_distribution, large_claim_distribution)):
+            raise ValueError("ruin_probability requires exponential claim components")
+
+        def objective_function(amount):
+            rates = [small_claim_distribution.metadata["rate"],
+                     large_claim_distribution.metadata["rate"]]
+            total = lambda1 + lambda2(amount)
+            model = CramerLundbergProcess(
+                premium_rate=c - amount, claim_arrival_rate=total,
+                claim_distribution=phase_type(
+                    [lambda1 / total, lambda2(amount) / total], -np.diag(rates)
+                ),
+            )
+            return float(ultimate_ruin_phase_type(model, initial))
     elif objective_name == "adjustment_coefficient":
-        objective_function = lambda amount: -adjustment(amount) if net_drift(amount) > 0.0 else np.inf
+        def objective_function(amount):
+            if net_drift(amount) <= 0:
+                return np.inf
+            if small_claim_distribution.name == large_claim_distribution.name == "exponential":
+                return _exponential_pair_root(
+                    c - amount, lambda1, lambda2(amount),
+                    small_claim_distribution, large_claim_distribution,
+                )[1]
+            return -adjustment(amount)
     elif objective_name == "heavy_tail_large":
         objective_function = heavy_tail_constant
     else:
         raise ValueError(
-            "objective must be 'zero_surplus', 'adjustment_coefficient' or 'heavy_tail_large'",
+            "objective must be 'zero_surplus', 'ruin_probability', "
+            "'adjustment_coefficient' or 'heavy_tail_large'",
         )
 
     lower = 0.0
@@ -1332,7 +1408,7 @@ def optimize_two_claim_prevention(
     selected_loss_ratio = loss_ratio(amount)
     coefficient: float | None = None
     if objective_name == "adjustment_coefficient":
-        coefficient = -selected_objective
+        coefficient = adjustment(amount)
     elif selected_loss_ratio < 1.0:
         try:
             coefficient = adjustment(amount)

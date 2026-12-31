@@ -626,6 +626,29 @@ def weibull(shape: float, scale: float) -> ClaimDistribution:
     def sampler(rng: np.random.Generator, n: int) -> np.ndarray:
         return scale * rng.weibull(shape, size=n)
 
+    def mgf(t):
+        from scipy.integrate import quad
+        if t == 0:
+            return 1.0
+        if shape == 1:
+            return 1 / (1 - scale * t) if scale * t < 1 else np.inf
+        if t > 0 and shape < 1:
+            return np.inf
+        # X = scale * E**(1/shape), E ~ Exp(1); center at the log-integrand mode.
+        log_mode = shape / (shape - 1) * np.log(t * scale / shape) if t > 0 else -np.inf
+        # At the mode, peak = (shape-1)*mode. Detect overflow before exponentiation.
+        if t > 0 and log_mode + np.log(shape - 1) > np.log(700):
+            return np.inf
+        mode = np.exp(log_mode)
+        peak = t * scale * mode ** (1 / shape) - mode
+        if peak > 700:
+            return np.inf
+        def integrand(e):
+            return np.exp(t * scale * e ** (1 / shape) - e - peak)
+        integral = quad(integrand, 0, mode, epsabs=1e-11)[0] if mode else 0.0
+        integral += quad(integrand, mode, np.inf, epsabs=1e-11, limit=200)[0]
+        return float(np.exp(peak) * integral)
+
     return _scipy_claim(
         frozen,
         name="weibull",
@@ -633,7 +656,7 @@ def weibull(shape: float, scale: float) -> ClaimDistribution:
         variance_value=float(frozen.var()),
         sampler=sampler,
 
-        mgf_function=None,
+        mgf_function=mgf,
         laplace_function=None,
         metadata={"shape": float(shape), "scale": float(scale)},
     )
