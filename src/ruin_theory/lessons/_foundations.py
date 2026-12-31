@@ -49,7 +49,28 @@ LESSONS = {
         "Return to the first F07 history. Change only the dates at which someone inspects the balance.",
     ),
 }
-ULTIMATE = {}
+ULTIMATE = {
+    "U01": (
+        "The equilibrium claim",
+        "After F10, keep continuous observation and remove the deadline. Start with F04’s two payments, then return to the exponential portfolio.",
+    ),
+    "U02": (
+        "Ladder heights and the geometric sum",
+        "Use U01’s exponential heights. Each new record raises the maximum net loss. Compare the final maximum with F08’s ten-year sample.",
+    ),
+    "U03": (
+        "Ultimate ruin with exponential claims",
+        "Keep U02’s account. Sum over every possible record count and compare the answer with the ten-year benchmark.",
+    ),
+    "U04": (
+        "Choosing an initial reserve",
+        "Keep U03’s premium and claims. Choose the smallest opening balance that meets a probability target.",
+    ),
+    "U05": (
+        "Two types of exponential severity",
+        "Recheck U04’s €10,500 decision. Only the payment distribution changes. The annual expected cost stays at €1,000.",
+    ),
+}
 
 ACTIVE = ContextVar("foundations", default=False)
 

@@ -81,11 +81,54 @@ annual records reduce sampling error for the annual alert probability.
 The missing dates on this history still matter. F05 shows why a complete
 payment ledger is sufficient in this model.
 
+## Ultimate ruin
+
+After F10, keep continuous observation and remove the deadline.
+Launch the five independent English apps together with the same installation.
+
+```bash
+python -m ruin_theory.lessons ultimate
+```
+
+[Start at U01](http://127.0.0.1:8748/u01/). Follow the arrows or use
+the **Ultimate ruin** menu. Each new lesson starts at its own defaults.
+For a first pass use the three views and questions in order, then run
+the notebook exercises in a separate practical.
+
+| Lesson | Question | Open in Ultimate ruin |
+| --- | --- | --- |
+| [U01 · The equilibrium claim](labs/u01.md) | Which claim sizes matter most when a payment sets a new loss record? | [Open U01](http://127.0.0.1:8748/u01/) |
+| [U02 · Ladder heights and the geometric sum](labs/u02.md) | How many times will the insurer set a new loss record if we remove the deadline? | [Open U02](http://127.0.0.1:8748/u02/) |
+| [U03 · Ultimate ruin with exponential claims](labs/u03.md) | Why does a profitable insurer starting with zero capital have a chance of survival? | [Open U03](http://127.0.0.1:8748/u03/) |
+| [U04 · Choosing an initial reserve](labs/u04.md) | What is the smallest opening reserve that keeps ultimate ruin within budget? | [Open U04](http://127.0.0.1:8748/u04/) |
+| [U05 · Two types of exponential severity](labs/u05.md) | Will €10,500 still meet a 10% target if one claim in five comes from a costlier group? | [Open U05](http://127.0.0.1:8748/u05/) |
+
+Return to F04’s two bills briefly in U01. F03’s Pareto example tests
+what happens without a second moment. U02–U04 use the default exponential
+portfolio from F06–F10, now without a deadline unless one is specified.
+Keep years and thousands of euros. Strict ruin means M > u, where M is
+the largest net loss over all time. K counts strict new records and H is
+the size of an increment conditional on setting a record. The ratio
+ρ = λμ/c = 0.8 is distinct from the 25% premium loading.
+
+### Check the decision
+
+Can €10,500 meet a 10% ultimate risk ceiling even though the same reserve
+fails the ceiling at another insurer with identical expected annual costs?
+
+**Check your reasoning.** U04 allows capital in €500 blocks. With
+exponential payments the smallest acceptable block gives about 9.80% ruin.
+U05 changes only the payment law. With 20% specialist claims of mean
+€3,000 and the remainder averaging €500, the risk is about 27.86%.
+Both have the same chance of a positive record. Compare the sizes of
+those records to explain the difference.
+
 ## Run one lesson separately
 
 Use the individual code instead of `foundations`, for example
 `python -m ruin_theory.lessons F09`. Open the address printed by that
-command. The standalone ports run from 8732 for F01 through 8741 for F10.
+command. The standalone ports run from 8732 for F01 through 8741 for F10,
+then 8743 for U01 through 8747 for U05.
 Each lesson page gives its own command. Use `--port 8750` if needed.
 Stop a launcher with Ctrl+C. The same commands work with an installed
 wheel and the optional lesson dependencies. Shiny and Jupyter are

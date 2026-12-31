@@ -17,6 +17,11 @@ nav:
       - F08 · Ruin by a fixed deadline: labs/f08.md
       - F09 · Uncertainty from a finite simulation: labs/f09.md
       - F10 · A claim before the next inspection: labs/f10.md
+      - U01 · The equilibrium claim: labs/u01.md
+      - U02 · Ladder heights and the geometric sum: labs/u02.md
+      - U03 · Ultimate ruin with exponential claims: labs/u03.md
+      - U04 · Choosing an initial reserve: labs/u04.md
+      - U05 · Two types of exponential severity: labs/u05.md
   - Features: features.md
   - References: references.md
   - Validation: validation.md

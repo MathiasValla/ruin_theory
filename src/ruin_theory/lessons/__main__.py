@@ -2,16 +2,18 @@
 
 import argparse
 
-from ._foundations import LESSONS, linked_unit, location
+from ._foundations import LESSONS, ULTIMATE, linked_unit, location
 
 PORTS = {code: 8732 + i for i, code in enumerate(LESSONS)}
 PORTS["FOUNDATIONS"] = 8742
-UNITS = {"FOUNDATIONS": LESSONS}
+PORTS.update({code: 8743 + i for i, code in enumerate(ULTIMATE)})
+PORTS["ULTIMATE"] = 8748
+UNITS = {"FOUNDATIONS": LESSONS, "ULTIMATE": ULTIMATE}
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Run Ruin 101 locally. Use foundations for F01–F10."
+        description="Run Ruin 101 locally. Use foundations for F01–F10 or ultimate for U01–U05."
     )
     parser.add_argument("lesson", type=str.upper, choices=PORTS)
     parser.add_argument("--port", type=int, help="Override the local port.")
