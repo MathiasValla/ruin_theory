@@ -37,6 +37,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+lessons = ["shiny>=1.10.1,<2"]
 dev = [
   "coverage[toml]>=7",
   "pytest-cov>=4",
@@ -85,3 +86,43 @@ exclude_lines = [
   "pragma: no cover",
   "if __name__ == .__main__.:",
 ]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/research"]
+
+# Keep a single source for the classroom apps and their downloadable notebooks.
+# Include student assets individually, never an entire teaching or output tree.
+[tool.hatch.build.targets.wheel.force-include]
+"apps/f01/app.py" = "ruin_theory/lessons/apps/f01/app.py"
+"apps/f01/diagram.py" = "ruin_theory/lessons/apps/f01/diagram.py"
+"apps/f01/reserve.py" = "ruin_theory/lessons/apps/f01/reserve.py"
+"apps/f02/app.py" = "ruin_theory/lessons/apps/f02/app.py"
+"apps/f02/counts.py" = "ruin_theory/lessons/apps/f02/counts.py"
+"apps/f02/plots.py" = "ruin_theory/lessons/apps/f02/plots.py"
+"apps/f02/frequency.css" = "ruin_theory/lessons/apps/f02/frequency.css"
+"apps/f03/app.py" = "ruin_theory/lessons/apps/f03/app.py"
+"apps/f03/severity.py" = "ruin_theory/lessons/apps/f03/severity.py"
+"apps/f03/curves.py" = "ruin_theory/lessons/apps/f03/curves.py"
+"apps/f03/severity.css" = "ruin_theory/lessons/apps/f03/severity.css"
+"apps/f04/app.py" = "ruin_theory/lessons/apps/f04/app.py"
+"apps/f04/payments.py" = "ruin_theory/lessons/apps/f04/payments.py"
+"apps/f04/loss_chart.py" = "ruin_theory/lessons/apps/f04/loss_chart.py"
+"apps/f04/aggregate.css" = "ruin_theory/lessons/apps/f04/aggregate.css"
+"apps/f05/app.py" = "ruin_theory/lessons/apps/f05/app.py"
+"apps/f05/paired_chart.py" = "ruin_theory/lessons/apps/f05/paired_chart.py"
+"apps/f05/walk.css" = "ruin_theory/lessons/apps/f05/walk.css"
+"notebooks/validation/f01_reserve_path.ipynb" = "ruin_theory/lessons/notebooks/validation/f01_reserve_path.ipynb"
+"notebooks/validation/f02_counting_claims.ipynb" = "ruin_theory/lessons/notebooks/validation/f02_counting_claims.ipynb"
+"notebooks/validation/f03_claim_distribution.ipynb" = "ruin_theory/lessons/notebooks/validation/f03_claim_distribution.ipynb"
+"notebooks/validation/f04_aggregate_loss.ipynb" = "ruin_theory/lessons/notebooks/validation/f04_aggregate_loss.ipynb"
+"notebooks/validation/f05_embedded_loss_walk.ipynb" = "ruin_theory/lessons/notebooks/validation/f05_embedded_loss_walk.ipynb"
+"apps/f06/app.py" = "ruin_theory/lessons/apps/f06/app.py"
+"notebooks/validation/f06_premium_loading.ipynb" = "ruin_theory/lessons/notebooks/validation/f06_premium_loading.ipynb"
+"apps/f07/app.py" = "ruin_theory/lessons/apps/f07/app.py"
+"notebooks/validation/f07_balance_at_maturity.ipynb" = "ruin_theory/lessons/notebooks/validation/f07_balance_at_maturity.ipynb"
+"apps/f08/app.py" = "ruin_theory/lessons/apps/f08/app.py"
+"notebooks/validation/f08_ruin_by_deadline.ipynb" = "ruin_theory/lessons/notebooks/validation/f08_ruin_by_deadline.ipynb"
+"apps/f09/app.py" = "ruin_theory/lessons/apps/f09/app.py"
+"notebooks/validation/f09_simulation_uncertainty.ipynb" = "ruin_theory/lessons/notebooks/validation/f09_simulation_uncertainty.ipynb"
+"apps/f10/app.py" = "ruin_theory/lessons/apps/f10/app.py"
+"notebooks/validation/f10_inspection_times.ipynb" = "ruin_theory/lessons/notebooks/validation/f10_inspection_times.ipynb"

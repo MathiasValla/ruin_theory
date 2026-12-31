@@ -1,0 +1,57 @@
+/* F02 retains the same legend colours for a count, a new event and an expectation. */
+.flat,.arrival,.expectation,.law { fill:none; stroke-linecap:round; stroke-width:3.4; }
+.flat { stroke:var(--royal); }
+.arrival { stroke:var(--pink); }
+.event { fill:var(--pink); stroke:white; stroke-width:1; }
+.expectation { stroke:#008885; stroke-width:2.6; stroke-dasharray:7 6; }
+.average { border-top:2px dashed #008885; }
+.year-box { fill:#edf3fd; }
+.year-box.quiet { fill:#e1f6f3; }
+.plot text.year-name { fill:var(--muted); font-size:12px; }
+.plot text.year-number { fill:var(--blue); font-weight:650; font-size:15px; }
+.plot .quiet ~ text.year-number { fill:#007472; }
+.bin,.bars { fill:var(--royal); background:var(--royal); }
+.bars { width:13px; height:12px; border-radius:2px; }
+.law { stroke:#d4235b; }
+.model { border-top:3px solid #d4235b; }
+.plot .inspect:hover .hit,.plot .inspect:focus-visible .hit {
+    fill:#18b3b014; stroke:#008885; stroke-dasharray:4 4;
+}
+.plot.small .flat,.plot.small .arrival,.plot.small .law { stroke-width:2.5; }
+.plot.small .expectation { stroke-width:2; stroke-dasharray:5 4; }
+.plot.small text.year-name { font-size:10px; }
+.plot.small text.year-number,.plot.small text.amounts { font-size:11px; }
+.plot .amounts { font-size:13px; }
+.resample { display:flex; align-items:center; justify-content:space-between; margin-top:14px; }
+#draw { padding:7px 12px; border-color:#cfd9ec; }
+#sample { color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }
+#current { font-size:21px; }
+.setting { padding-block:21px; }
+.practice { padding-top:21px; }
+#gap strong { color:var(--navy); }
+#answer-label { margin-top:9px; line-height:1.35; }
+.foot { padding:14px 24px; color:var(--muted); border-top:1px solid var(--rule); font-size:13px; }
+#feedback .result div { margin-top:6px; font-weight:600; }
+@media (max-width:1070px) {
+    .plot.small { max-width:490px; }
+}
+@media (max-width:600px) {
+    .ledger th:first-child { width:auto; }
+    .ledger-title h2 { font-size:15px; }
+    .legend { gap:8px; }
+    .legend span { gap:4px; }
+    .year-name { font-size:10px; }
+    .foot { padding:12px; }
+}
+
+#feedback .result { white-space:normal; }
+@media (min-width:1071px) {
+    .workspace { align-items:stretch; }
+    .figure-panel { display:flex; flex-direction:column; justify-content:space-between; }
+    .setting { padding-block:17px; }
+    .practice { padding-block:17px 19px; }
+    .resample { margin-top:11px; }
+    #answer-label { margin-bottom:13px; }
+    #answer label:has(input) { padding-block:10px; }
+    #chart { margin:auto 0; }
+}

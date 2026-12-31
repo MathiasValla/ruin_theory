@@ -1,0 +1,52 @@
+.small-only, .layer1, .simulated { fill:var(--royal); background:var(--royal); }
+.mixed, .layer2 { fill:#009c9c; background:#009c9c; }
+.large-only, .layer3 { fill:#df3969; background:#df3969; }
+.empty-sum, .layer0 { fill:var(--navy); background:var(--navy); }
+.layer4 { fill:#8793b9; background:#8793b9; }
+.legend .key { width:13px; height:12px; border-radius:3px; }
+.legend .theory { width:21px; height:3px; background:#d4235b; }
+.plot .reference { stroke:#d4235b; stroke-width:3; stroke-linecap:round; }
+.plot .probability, .plot .chosen { font-weight:700; font-size:17px; fill:var(--blue); }
+.plot .orders { fill:#50647b; }
+.plot .selected { fill:#e6edf9; stroke:#9cb7e1; }
+.plot .inspect:hover .hit,.plot .inspect:focus-visible .hit {
+    fill:#18b3b014; stroke:#008885; stroke-dasharray:4 4;
+}
+.plot.small text.amounts { font-size:11px; }
+.plot.small .reference { stroke-width:2.4; }
+.legend { margin:13px 0 16px; }
+#current { font-size:22px; }
+.setting, .practice { padding-block:19px; }
+#meaning strong { color:var(--navy); }
+.resample { display:flex; align-items:center; justify-content:space-between; margin-top:12px; }
+#draw { padding:7px 12px; border-color:#cfd9ec; }
+#sample { color:var(--muted); font-size:13px; }
+#answer-label { margin:9px 0 15px; line-height:1.35; }
+#answer label:has(input) { padding:10px 12px; }
+#feedback .result { white-space:normal; }
+.foot { padding:12px 25px; border-top:1px solid var(--rule); font-size:14px; color:var(--muted); }
+@media (min-width:1071px) {
+    .workspace { align-items:stretch; }
+    .figure-panel { display:flex; flex-direction:column; justify-content:space-between; }
+    #chart { margin:auto 0; }
+}
+@media (max-width:1070px) {
+    .plot.small { max-width:475px; }
+    .plot-heading { flex-wrap:wrap; }
+}
+@media (max-width:600px) {
+    .legend { gap:8px 11px; }
+    .legend .key { width:10px; height:10px; }
+    .legend .theory { width:16px; height:3px; }
+    .ledger th:first-child { width:auto; }
+    .foot { font-size:12px; padding:11px; }
+    .ledger-title h2 { font-size:15px; }
+    #mode label span { padding-inline:8px; }
+    #mode .radio-inline { font-size:12px; }
+    .ledger th,.ledger td,.ledger thead th { padding:10px 5px; font-size:11px; }
+}
+@media (max-width:360px) {
+    #mode label span { padding-inline:5px; }
+    .ledger-title svg { display:none; }
+    .ledger td,.ledger th,.ledger thead th { padding-inline:3px; }
+}

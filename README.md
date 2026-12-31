@@ -14,6 +14,8 @@
 > responsibility, validation, review decisions and final manuscript content
 > remain with the human authors/contributors.
 
+[Ruin 101 student lessons](docs/ruin101.md) include Shiny for Python apps and notebooks with worked solutions. Install the optional tools with `python -m pip install -e ".[lessons,notebooks]"` and start with `python -m ruin_theory.lessons foundations`.
+
 The first release focuses on a reliable computational core:
 
 - Cramer-Lundberg and Sparre-Andersen reserve processes.

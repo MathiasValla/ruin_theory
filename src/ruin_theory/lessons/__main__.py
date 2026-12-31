@@ -1,0 +1,37 @@
+"""Launch a standalone lesson or a linked unit locally."""
+
+import argparse
+
+from ._foundations import LESSONS, linked_unit, location
+
+PORTS = {code: 8732 + i for i, code in enumerate(LESSONS)}
+PORTS["FOUNDATIONS"] = 8742
+UNITS = {"FOUNDATIONS": LESSONS}
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Run Ruin 101 locally. Use foundations for F01–F10."
+    )
+    parser.add_argument("lesson", type=str.upper, choices=PORTS)
+    parser.add_argument("--port", type=int, help="Override the local port.")
+    args = parser.parse_args()
+    port = args.port if args.port is not None else PORTS[args.lesson]
+    if not 1 <= port <= 65535:
+        parser.error("Choose a port between 1 and 65535.")
+    try:
+        from shiny import run_app
+        import uvicorn
+    except ImportError:
+        parser.error("Install the interface with python -m pip install 'ruin-theory[lessons]'.")
+    if args.lesson in UNITS:
+        uvicorn.run(linked_unit(UNITS[args.lesson]), host="127.0.0.1", port=port)
+    else:
+        lesson = location(args.lesson)
+        if not lesson.is_file():
+            parser.error(f"Missing lesson file {lesson}. Reinstall the package.")
+        run_app(str(lesson), host="127.0.0.1", port=port, dev_mode=False)
+
+
+if __name__ == "__main__":
+    main()

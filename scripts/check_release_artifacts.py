@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path, PurePosixPath
+import re
 import tarfile
 import zipfile
 
@@ -20,11 +21,26 @@ def check_archive(path: Path) -> None:
     forbidden = []
     for name in names:
         entry = PurePosixPath(name.lower())
-        if entry.suffix == ".pdf" or {"ressources", "resources", "private"}.intersection(entry.parts):
+        guide = re.search(
+            r"(?:lecturer|instructor|teacher)(?:['’]?s)?[ _-]+guide",
+            str(entry),
+        )
+        if (
+            guide
+            or entry.suffix == ".pdf"
+            or {
+                "ressources",
+                "resources",
+                "private",
+                "research",
+            }.intersection(entry.parts)
+        ):
             forbidden.append(name)
     if forbidden:
         raise ValueError(f"private reference material in {path}: {', '.join(forbidden)}")
-    print(f"checked {path.name}: {len(names)} entries, no PDF or private reference directory")
+    print(
+        f"checked {path.name}: {len(names)} entries, no PDF, guide filename or private reference directory"
+    )
 
 
 def main() -> None:

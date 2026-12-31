@@ -1,0 +1,2 @@
+# Use Python 3.11+ and install the repository in editable mode first.
+shiny>=1.10.1,<2

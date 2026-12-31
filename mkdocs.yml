@@ -5,6 +5,18 @@ theme:
   name: material
 nav:
   - Home: index.md
+  - Ruin 101:
+      - Student lessons: ruin101.md
+      - F01 · The reserve path: labs/f01.md
+      - F02 · Counting claims: labs/f02.md
+      - F03 · The distribution of a claim: labs/f03.md
+      - F04 · Aggregate loss by a date: labs/f04.md
+      - F05 · The embedded loss walk: labs/f05.md
+      - F06 · Profitability and premium loading: labs/f06.md
+      - F07 · Ruin and the balance at maturity: labs/f07.md
+      - F08 · Ruin by a fixed deadline: labs/f08.md
+      - F09 · Uncertainty from a finite simulation: labs/f09.md
+      - F10 · A claim before the next inspection: labs/f10.md
   - Features: features.md
   - References: references.md
   - Validation: validation.md
