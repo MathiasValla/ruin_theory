@@ -210,6 +210,42 @@ empirical list. L04 returns to B01 and B04 with the two-point model from
 Lefèvre. L06 specifies its own sampling model. A change in the payment unit,
 premium rule or time horizon calls for a new comparison.
 
+## Discrete time and lattice methods
+
+Start D01 with the command below and [open the unit](http://127.0.0.1:8812/d01/).
+Work through the eleven sessions in numerical order. Each app has a clean Python
+notebook. Use the extra downloads at D02, D05 and D10 for D03, D06 and D11.
+
+~~~bash
+python -m ruin_theory.lessons lattice
+~~~
+
+Allow 4½ hours for the M1 sequence, four hours for the M2 sequence and
+90 minutes for the PhD seminar. Each row has a single assessment level.
+At every step, write down the cash-flow date, the event, whether zero
+survives and the units before entering a number. The app accepts three
+decimal places. It checks the calculation. Explain the argument separately.
+
+| Lesson | Level | Decision |
+| --- | --- | --- |
+| [D01 · Period-end ruin](labs/d01.md) | M1 | The audit team receives annual totals. Can it reconstruct the chance of a deficit at any review from the closing balance alone? |
+| [D02 · Solvent and insolvent balances](labs/d02.md) | M1 | A protection fund covers first deficits above one. A second fund tops up survivors. Which policies should each desk count? |
+| [D03 · Discretizing severity](labs/d03.md) | M1 | The analyst reports a perfect grid because its mean is exact. Which mean, and what mass disappeared at the right edge? |
+| [D04 · Ruin bounds by rounding claims](labs/d04.md) | M1 | A supervisor accepts an absolute probability error of 0.005. Can a deterministic calculation certify the requested accuracy? |
+| [D05 · Interest in discrete time](labs/d05.md) | M1 | Should a policy receive the same solvency decision when the annual premium is paid in arrears? |
+| [D06 · Pricing a period by the exponential principle](labs/d06.md) | M1 | A pricing desk uses the same risk-aversion parameter for a compound loss and its normal approximation. Does the resulting tariff buy the same adjustment coefficient? |
+| [D07 · Period-dependent bounds](labs/d07.md) | M2 | One underwriter cuts the middle premium. Decide whether the three-year solvency certificate still applies and how much capital it requires. |
+| [D08 · Dependent periods](labs/d08.md) | M2 | A reinsurer sees three identical annual loss laws. Determine the attainable three-year risk when the ordering of high years is exchangeable. |
+| [D09 · Integer claims in continuous time](labs/d09.md) | M2 | Annual and continuous monitoring both use integer loss amounts. Can the two calculations use the same inspection dates and still give different risks? |
+| [D10 · A moving solvency boundary](labs/d10.md) | M2 | The company offers a premium holiday as soon as funds reach exactly one. Does the interpretation of a zero balance affect the risk? |
+| [D11 · Generalized Appell polynomials](labs/d11.md) | PhD | Two routines agree on total ruin. Can a nearly cancelling state probability still be inaccurate? Prove the representation and design a diagnostic. |
+
+Start after F08 and F10. H03 prepares D02. B01 and B02 prepare D06 and D07.
+Distinguish the rounding of annual totals in D04 from U06’s geometric sum.
+D08 restores equal premiums before changing dependence. D09 switches from
+annual totals to individual unit claims. D10 and D11 compare explicit
+boundaries. Track each new account separately.
+
 ## Run one lesson separately
 
 Use the individual code instead of `foundations`, for example
@@ -217,6 +253,8 @@ Use the individual code instead of `foundations`, for example
 command. The standalone ports run from 8732 for F01 through 8741 for F10,
 then 8743 for U01 through 8747 for U05.
 The B apps use 8771 through 8775, with the linked unit at 8776.
+The L apps use 8781 through 8785, with the linked unit at 8786.
+The D apps use 8800 plus their lesson number. The linked unit uses 8812.
 Each app page gives its own command. Open U06 and U07 from U05. Use `--port 8750` if needed.
 Stop a launcher with Ctrl+C. The same commands work with an installed
 wheel and the optional lesson dependencies. Shiny and Jupyter are

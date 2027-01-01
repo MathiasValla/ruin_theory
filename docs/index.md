@@ -13,6 +13,9 @@ multirisk models, heavy-tail asymptotics, and reproducible validation examples.
 
 [Aggregate losses and insurance contracts](ruin101.md#aggregate-losses-and-insurance-contracts) adds five interactive lessons and six practicals.
 
+
+[Discrete time and lattice methods](ruin101.md#discrete-time-and-lattice-methods) adds eight interactive lessons and eleven practicals.
+
 ## Status
 
 - Development status: alpha / research preview.

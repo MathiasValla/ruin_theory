@@ -35,6 +35,17 @@ nav:
       - L04 · Reinsurance and retained losses: labs/l04.md
       - L05 · Annual stop-loss: labs/l05.md
       - L06 · Reinsurance by rank: labs/l06.md
+      - D01 · Period-end ruin: labs/d01.md
+      - D02 · Solvent and insolvent balances: labs/d02.md
+      - D03 · Discretizing severity: labs/d03.md
+      - D04 · Ruin bounds by rounding claims: labs/d04.md
+      - D05 · Interest in discrete time: labs/d05.md
+      - D06 · Pricing a period by the exponential principle: labs/d06.md
+      - D07 · Period-dependent bounds: labs/d07.md
+      - D08 · Dependent periods: labs/d08.md
+      - D09 · Integer claims in continuous time: labs/d09.md
+      - D10 · A moving solvency boundary: labs/d10.md
+      - D11 · Generalized Appell polynomials: labs/d11.md
   - Features: features.md
   - References: references.md
   - Validation: validation.md

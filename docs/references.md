@@ -271,3 +271,29 @@ that shaped the prevention and periodic-risk directions.
 **L06** · J. Beirlant and J. L. Teugels (1992), Modeling large claims in non-life insurance, Insurance: Mathematics and Economics 11, 17–29, §4.2, p. 25. For the fixed layer see Lefèvre pp. 26–28 and S. Asmussen and H. Albrecher, Ruin Probabilities, 2nd ed. (2010), XVI.4.
 
 [Acerbi and Tasche, full text](https://arxiv.org/abs/cond-mat/0104295) · [Beirlant and Teugels, publisher record](https://doi.org/10.1016/0167-6687(92)90085-P)
+
+## Discrete time and lattice methods
+
+Equation numbers below use the versions indicated. The Castañer et al. manuscript also appears in [Scandinavian Actuarial Journal 2013(2), 83–102](https://doi.org/10.1080/03461238.2010.546144). See the [author manuscript](https://diposit.ub.edu/server/api/core/bitstreams/98c5e916-c018-4a82-a0a9-d013fc2db99b/content). For the polynomial and inventory representations see [Picard and Lefèvre (1997)](https://doi.org/10.1080/03461238.1997.10413978) and [Rullière and Loisel (2004), Insurance Mathematics and Economics 35(2), 187–203](https://www.sciencedirect.com/science/article/pii/S0167668704000708). Rullière and Loisel theorem numbering follows the preprint.
+
+**D01** · Lefèvre, handwritten course pp. 32–33 and Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., XVI.1, p. 488 (zero fails there). For the strict deficit recursion see Castañer, Claramunt, Gathy, Lefèvre and Mármol, Ruin problems for a discrete time risk model with non-homogeneous conditions, author manuscript, §2, (2.13)–(2.14).
+
+**D02** · Castañer, Claramunt, Gathy, Lefèvre and Mármol, Ruin problems for a discrete time risk model with non-homogeneous conditions, author manuscript, Corollaries 2.2 and 2.4 and §3 on conditional distributions. Compare Lefèvre pp. 11–12 on the continuous case.
+
+**D03** · Castañer, Claramunt, Gathy, Lefèvre and Mármol, Ruin problems for a discrete time risk model with non-homogeneous conditions, author manuscript, (2.16)–(2.17) for bracketing. See also Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., XVI.2 on numerical methods, and the package discretize implementation in losses.py. Local moment weights are derived here.
+
+**D04** · Castañer, Claramunt, Gathy, Lefèvre and Mármol, Ruin problems for a discrete time risk model with non-homogeneous conditions, author manuscript, §2, (2.16)–(2.17). The independent integral and cutoff check are classroom derivations.
+
+**D05** · Castañer, Claramunt, Gathy, Lefèvre and Mármol, Ruin problems for a discrete time risk model with non-homogeneous conditions, author manuscript, §1, (1.1)–(1.3). The paper assumes nonnegative rates. The deterministic ledger and negative-rate check are teaching extensions.
+
+**D06** · Lefèvre, handwritten course p. 33. Castañer, Claramunt, Gathy, Lefèvre and Mármol, Ruin problems for a discrete time risk model with non-homogeneous conditions, author manuscript, §4, (4.4)–(4.5) and the normal example. See also Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., XVI.3, p. 511 on the exponential principle.
+
+**D07** · Castañer, Claramunt, Gathy, Lefèvre and Mármol, Ruin problems for a discrete time risk model with non-homogeneous conditions, author manuscript, Proposition 4.1 and (4.1)–(4.3). Compare Lefèvre pp. 32–33 for the homogeneous case.
+
+**D08** · Lefèvre p. 34 and Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., XIII for dependence context. Original exchangeable example. The independent-increment proof in Castañer et al., Proposition 4.1, needs a conditional check here.
+
+**D09** · Lefèvre pp. 29–31. Rullière and Loisel, Another look at the Picard-Lefèvre formula for finite-time ruin probabilities, preprint, Theorems 1 and 9. Picard and Lefèvre (1997), Scandinavian Actuarial Journal 1997(1), 58–69, §2.
+
+**D10** · Picard and Lefèvre (1997), Scandinavian Actuarial Journal 1997(1), 58–69, (1.2)–(1.3), §2. Rullière and Loisel, preprint, §2. The two plateau conventions are a separate package comparison.
+
+**D11** · Picard and Lefèvre (1997), Scandinavian Actuarial Journal 1997(1), 58–69, Theorem 2.1, (2.6)–(2.9) and Corollary 3.4. Compare the inventory recursion in Rullière and Loisel, preprint, Theorem 1.

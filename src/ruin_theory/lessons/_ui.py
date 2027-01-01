@@ -88,6 +88,8 @@ def lesson_header(code):
 def unit_name(code):
     from ._foundations import ULTIMATE
 
+    if code.startswith("D"):
+        return "Discrete risk"
     if code.startswith("L"):
         return "Contracts"
     if code.startswith("B"):
@@ -105,8 +107,13 @@ def reading_order(code):
 
     from ._contract_text import CONTRACTS
 
+
+    from ._lattice_text import LATTICE, COMPANION
+
     lessons = (
-        CONTRACTS
+        LATTICE
+        if code in LATTICE
+        else CONTRACTS
         if code in CONTRACTS
         else COMPARISONS
         if code in COMPARISONS
@@ -122,11 +129,13 @@ def reading_order(code):
 
     return ui.tags.nav(
         ui.div(
-            link(codes[index - 1], f"← {codes[index - 1]}") if index else ui.span("Start"),
+            link(codes[index - 1], f"← {codes[index - 1]}")
+            if index
+            else ui.span("Start"),
             ui.tags.details(
                 ui.tags.summary(
                     f"{unit_name(code)} · {index + 1} of {len(codes)}"
-                    + (" apps" if code in ULTIMATE or code in CONTRACTS else "")
+                    + (" apps" if code in ULTIMATE or code in CONTRACTS or code in LATTICE else "")
                 ),
                 ui.div(
                     *(
@@ -138,6 +147,7 @@ def reading_order(code):
                     class_="unit-index",
                 ),
             ),
+            ui.a(f"{COMPANION[code]} ↓", href="#practicals") if code in COMPANION else None,
             link(codes[index + 1], f"{codes[index + 1]} →")
             if index < len(codes) - 1
             else ui.a("U06–07 ↓", href="#practicals")
