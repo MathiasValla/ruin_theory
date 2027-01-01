@@ -55,6 +55,10 @@ Run `python -m ruin_theory.lessons comparisons` after U07.
 
 Run L01–L06 in order or independently. Each contains three experiments, a doctoral extension and worked solutions. L06 is available from the L05 app. All scenarios are synthetic and deterministic.
 
+## Finite-time ruin and its consequences
+
+Run H01–H07 in order or independently. H02–H05 reuse 4,000 histories with seed 602. H07 uses seed 607 for the main estimate, 707 for the insertion check and 608–617 for ten independent follow-up batches. All accounts are synthetic.
+
 ## Discrete time and lattice methods
 
 Run D01–D11 in order. All examples are deterministic. D01–D06 use M1 material, D07–D10 require M2 probability and D11 is a PhD seminar. The notebook-only sessions D03, D06 and D11 are available in D02, D05 and D10.

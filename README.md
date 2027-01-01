@@ -20,6 +20,7 @@ After Ultimate ruin, start [Light tails and risk comparisons](docs/ruin101.md#li
 
 Start [Aggregate losses and insurance contracts](docs/ruin101.md#aggregate-losses-and-insurance-contracts) with `python -m ruin_theory.lessons contracts`. L01–L05 have Shiny apps and notebooks. L06 is a notebook on rank reinsurance.
 
+Start [Finite-time ruin and its consequences](docs/ruin101.md#finite-time-ruin-and-its-consequences) with `python -m ruin_theory.lessons horizons`. H01 and H07 are notebook practicals available from H02 and H06.
 
 Start [Discrete time and lattice methods](docs/ruin101.md#discrete-time-and-lattice-methods) with `python -m ruin_theory.lessons lattice`. D03, D06 and D11 are notebook practicals available from D02, D05 and D10.
 

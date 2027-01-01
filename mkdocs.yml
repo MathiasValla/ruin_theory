@@ -35,6 +35,13 @@ nav:
       - L04 · Reinsurance and retained losses: labs/l04.md
       - L05 · Annual stop-loss: labs/l05.md
       - L06 · Reinsurance by rank: labs/l06.md
+      - H01 · Finite-time exponential calculation: labs/h01.md
+      - H02 · The timing of ruin: labs/h02.md
+      - H03 · The claim that causes ruin: labs/h03.md
+      - H04 · Discounted penalties at ruin: labs/h04.md
+      - H05 · Time below zero: labs/h05.md
+      - H06 · Area of the deficit: labs/h06.md
+      - H07 · Sensitivity to starting capital: labs/h07.md
       - D01 · Period-end ruin: labs/d01.md
       - D02 · Solvent and insolvent balances: labs/d02.md
       - D03 · Discretizing severity: labs/d03.md

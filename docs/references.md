@@ -272,6 +272,24 @@ that shaped the prevention and periodic-risk directions.
 
 [Acerbi and Tasche, full text](https://arxiv.org/abs/cond-mat/0104295) · [Beirlant and Teugels, publisher record](https://doi.org/10.1016/0167-6687(92)90085-P)
 
+## Finite-time ruin and its consequences
+
+**H01** · Lefèvre, handwritten course, pp. 29–31, especially the zero-reserve formula. Asmussen and Albrecher, Ruin Probabilities, 2nd edition (2010), V.1, Proposition 1.3, (1.6) and the scaling on p. 119.
+
+**H02** · Lefèvre pp. 29–31. Asmussen and Albrecher, Ruin Probabilities, 2nd edition (2010), V.1, Propositions 1.2–1.3. The conditional mean follows by differentiating (1.3).
+
+**H03** · Lefèvre pp. 11–12 on deficit at zero capital. Asmussen and Albrecher, Ruin Probabilities, 2nd edition (2010), V.1 and XII.1. The finite deadline result here uses exponential memorylessness.
+
+**H04** · Lefèvre p. 34. Asmussen and Albrecher, Ruin Probabilities, 2nd edition (2010), XII.1 (1.1) and V.1 (1.3). The finite transform follows by integration by parts.
+
+**H05** · Lefèvre pp. 11–12 and 34 motivate the extension beyond the first crossing. S. Loisel (2005), Differentiation of some functionals of risk processes, and optimal reserve allocation, Journal of Applied Probability 42, Theorems 1, 5 and 7.
+
+**H06** · Lefèvre p. 34 and Asmussen and Albrecher, Ruin Probabilities, 2nd edition (2010), XII.1 describe first-event penalties. For the integrated cost see S. Loisel (2005), Differentiation of some functionals of risk processes, and optimal reserve allocation, Journal of Applied Probability 42, Theorems 1, 5 and 7.
+
+**H07** · Lefèvre pp. 29–31 and Asmussen and Albrecher, Ruin Probabilities, 2nd edition (2010), V.1 (1.6) supply the reference. S. Loisel and N. Privault (2009), Sensitivity analysis and density estimation for finite-time ruin probabilities, JCAM 230, 107–120. See §4, Proposition 5 of the preprint for the negative infimum density.
+
+[Loisel (2005)](https://www.cambridge.org/core/journals/journal-of-applied-probability/article/differentiation-of-some-functionals-of-risk-processes-and-optimal-reserve-allocation/BBF6572829FB4A59DC3945F6D926DE9C) · [Loisel and Privault (2009)](https://doi.org/10.1016/j.cam.2008.10.066) · [Preprint](https://hal.science/hal-00201347)
+
 ## Discrete time and lattice methods
 
 Equation numbers below use the versions indicated. The Castañer et al. manuscript also appears in [Scandinavian Actuarial Journal 2013(2), 83–102](https://doi.org/10.1080/03461238.2010.546144). See the [author manuscript](https://diposit.ub.edu/server/api/core/bitstreams/98c5e916-c018-4a82-a0a9-d013fc2db99b/content). For the polynomial and inventory representations see [Picard and Lefèvre (1997)](https://doi.org/10.1080/03461238.1997.10413978) and [Rullière and Loisel (2004), Insurance Mathematics and Economics 35(2), 187–203](https://www.sciencedirect.com/science/article/pii/S0167668704000708). Rullière and Loisel theorem numbering follows the preprint.

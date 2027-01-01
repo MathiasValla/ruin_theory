@@ -90,6 +90,8 @@ def unit_name(code):
 
     if code.startswith("D"):
         return "Discrete risk"
+    if code.startswith("H"):
+        return "Finite time"
     if code.startswith("L"):
         return "Contracts"
     if code.startswith("B"):
@@ -107,12 +109,15 @@ def reading_order(code):
 
     from ._contract_text import CONTRACTS
 
+    from ._horizon_text import HORIZONS
 
     from ._lattice_text import LATTICE, COMPANION
 
     lessons = (
         LATTICE
         if code in LATTICE
+        else HORIZONS
+        if code in HORIZONS
         else CONTRACTS
         if code in CONTRACTS
         else COMPARISONS
@@ -131,11 +136,13 @@ def reading_order(code):
         ui.div(
             link(codes[index - 1], f"← {codes[index - 1]}")
             if index
+            else ui.a("H01 ↓", href="#practicals")
+            if code == "H02"
             else ui.span("Start"),
             ui.tags.details(
                 ui.tags.summary(
                     f"{unit_name(code)} · {index + 1} of {len(codes)}"
-                    + (" apps" if code in ULTIMATE or code in CONTRACTS or code in LATTICE else "")
+                    + (" apps" if code in ULTIMATE or code in CONTRACTS or code in HORIZONS or code in LATTICE else "")
                 ),
                 ui.div(
                     *(
@@ -154,6 +161,8 @@ def reading_order(code):
             if code == "U05"
             else ui.a("L06 ↓", href="#practicals")
             if code == "L05"
+            else ui.a("H07 ↓", href="#practicals")
+            if code == "H06"
             else ui.span("End"),
             class_="unit-links",
         ),

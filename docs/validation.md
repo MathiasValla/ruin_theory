@@ -78,6 +78,10 @@ Chrome and Playwright installed for the linked browser check.
 
 The L unit compares count conditioning with the package recursion, enumerates 256 ordered years for annual pricing and checks the conditional allocation of atoms. Retained roots are checked against the exponential moment equation. Rank premiums are independently computed by enumeration and binomial integration. Run `python -m pytest tests/test_contract_lessons.py`. Run the linked contracts unit and then `node scripts/check_contracts_browser.cjs` with Chrome and Playwright installed.
 
+## Finite-time ruin and its consequences
+
+The H unit audits the quadrature at zero reserve using the ballot identity, checks the three-claim ledger analytically and compares discounted penalties against finite and lifetime targets. H07 preserves a missed pointwise interval and verifies the weight by direct insertion. Run `python -m pytest tests/test_horizon_lessons.py`. Start the linked horizons unit and run `node scripts/check_horizons_browser.cjs` with Chrome and Playwright installed.
+
 ## Discrete time and lattice methods
 
 Run `python -m pytest tests/test_lattice_lessons.py`. Compare period-end states with enumeration, nested rounding intervals with an integral, exponential moments with the original probabilities, and continuous monitoring with the ballot formula and explicit inverse dates. D11 also compares rational state polynomials with the inventory and studies near cancellation. Run `node scripts/check_lattice_browser.cjs` with Chrome and Playwright installed while the linked unit is running. Standalone checks take a lesson code as argument.

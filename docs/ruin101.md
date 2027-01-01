@@ -210,6 +210,37 @@ empirical list. L04 returns to B01 and B04 with the two-point model from
 Lefèvre. L06 specifies its own sampling model. A change in the payment unit,
 premium rule or time horizon calls for a new comparison.
 
+## Finite-time ruin and its consequences
+
+Start with the H01 notebook from H02. Continue through the five linked apps,
+then download H07 from H06. Each app also has its own practical.
+
+~~~bash
+python -m ruin_theory.lessons horizons
+~~~
+
+[Open the linked unit](http://127.0.0.1:8797/h02/). Start with **H01 ↓**.
+Allow one hour per lesson. Record the event, horizon, units and denominator
+before entering a number to three decimals. The app checks the number.
+Defend the argument before opening the proof.
+
+| Lesson | Decision |
+| --- | --- |
+| [H01 · Finite-time exponential calculation](labs/h01.md) | A ten-year capital test is being evaluated with the lifetime formula. Quantify the difference and construct an independent numerical check at zero capital. |
+| [H02 · The timing of ruin](labs/h02.md) | A report calls the average observed failure time the average time until ruin. Identify the population in each denominator and recover the missing mass. |
+| [H03 · The claim that causes ruin](labs/h03.md) | An insurer proposes to fund the whole claim at ruin. How different is this from funding only the deficit? |
+| [H04 · Discounted penalties at ruin](labs/h04.md) | A guarantor reimburses the discounted deficit at first ruin. Price a ten-year contract and distinguish the uncertainty in a simulation from the cost of extending cover. |
+| [H05 · Time below zero](labs/h05.md) | A supervisor wants to know how long an insurer needs support. Compare first failure, first recovery and cumulative time in deficit. |
+| [H06 · Area of the deficit](labs/h06.md) | A treasury team finances the running shortfall. Compute the effect of an extra reserve block and decide how to split a fixed budget. |
+| [H07 · Sensitivity to starting capital](labs/h07.md) | An insurer asks for the marginal change in two-year failure probability per additional thousand euros. Compare a quadrature derivative and a simulation estimator on exactly the same event. |
+
+Keep F08’s exponential account and U03’s ultimate reference. H03, H05 and
+H06 use a separate fixed ledger so that every crossing can be checked by hand.
+B05 used other severity laws. Exponential memorylessness is essential to
+H03 and H04. L03’s limit now applies to the deficit. L05’s year-end total
+alone cannot reconstruct a first passage. H07 shortens the deadline to two
+years to separate the zero-count event from the atom at zero.
+
 ## Discrete time and lattice methods
 
 Start D01 with the command below and [open the unit](http://127.0.0.1:8812/d01/).
@@ -254,6 +285,7 @@ command. The standalone ports run from 8732 for F01 through 8741 for F10,
 then 8743 for U01 through 8747 for U05.
 The B apps use 8771 through 8775, with the linked unit at 8776.
 The L apps use 8781 through 8785, with the linked unit at 8786.
+H02 through H06 use 8792 through 8796, with the linked unit at 8797.
 The D apps use 8800 plus their lesson number. The linked unit uses 8812.
 Each app page gives its own command. Open U06 and U07 from U05. Use `--port 8750` if needed.
 Stop a launcher with Ctrl+C. The same commands work with an installed
