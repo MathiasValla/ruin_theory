@@ -307,9 +307,15 @@ python -m ruin_theory.lessons prevention
 | [P02 · Testing a prevention response](http://127.0.0.1:8756/p02/) | Download the notebook. Compare activation thresholds, caps and shape diagnostics. |
 | [P03 · Profit versus solvency](http://127.0.0.1:8756/p03/) | Compare the expected balance with survival. |
 | [P04 · Targeting large claims](http://127.0.0.1:8756/p04/) | Change only the costly stream from U05. Test three objectives at a specified capital. |
+| [P05 · Design a paired comparison](http://127.0.0.1:8756/p05/) | In a new coupled simulation of 2,000 pairs, 105 failures occur only under exponential targeting and 65 only under Lomax targeting. Give the standard error of the estimated gap in percentage points. |
+| [P06 · Test the corner](http://127.0.0.1:8756/p06/) | Keep the €250 budget but replace the half-year weights by €600 and €400. Find the optimal first debit in euros. |
+| [P07 · Price a binding ceiling](http://127.0.0.1:8756/p07/) | At a €200 ceiling find the marginal reduction in optimised total cost per extra euro of ceiling. Include spending in cost. |
+| [P08 · Value delayed protection](http://127.0.0.1:8756/p08/) | A new insurer has no inherited protection. Include next year’s first-half expected claims at weight 0.25. With a €250 budget, find the optimal first debit in euros. |
+| [P09 · Protect the evaluation sample](http://127.0.0.1:8756/p09/) | Choose a calendar on an independent training sample. For five held-out capital thresholds, bound the absolute errors of paired gains simultaneously at 95% using Hoeffding. Each difference lies in [−1,1]. Find the smallest common sample size for half-width 0.02. |
+| [P10 · Differentiate the root](http://127.0.0.1:8756/p10/) | For exponential means 0.75 and 2, evaluate the first debit in euros minimising the divided moment at trial exponent 0.2. Use baseline costs 0.6 and 0.4 and budget €250. |
+| [P11 · Test state sufficiency](http://127.0.0.1:8756/p11/) | Two periods remain with €100 to spend in €100 blocks. Costs are 300 now and 100 or 600 next period, equally likely. A forecast reveals which before spending. Each debit z multiplies its cost by exp(−z/500). Find the value of the forecast in euros. |
+| [P12 · Control the approximation](http://127.0.0.1:8756/p12/) | A one-year no-claim path gives integrated intensity I=0.15 for individually fatal Pareto claims. Find the excess of I over the exact probability of at least one such claim in percentage points. |
 
-Use the same launcher with P01, P03 or P04 for one standalone app.
-P02 is a Jupyter practical. All four notebooks contain worked solutions.
-The exercises use synthetic inputs and independent teaching calculations.
-See the [source folder](https://github.com/MathiasValla/ruin_theory/tree/main/apps/prevention)
-for references and checks.
+P01–P08 use M2 methods. P09–P12 require a PhD-level defence of the model, numerical check and limitation. Complete the guided questions, then solve the separate assessed case. P02 remains a notebook practical. Run individual apps by their identifiers, for example `python -m ruin_theory.lessons P10`.
+
+The examples use synthetic data. See the [prevention study path](https://github.com/MathiasValla/ruin_theory/tree/main/apps/prevention/STUDY_PATH.md) for the contract changes.

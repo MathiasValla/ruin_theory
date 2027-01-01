@@ -1,5 +1,7 @@
-"""Three apps and one notebook practical. Graphs, tables and downloads share the same model."""
+"""Eleven apps and one notebook practical. Graphs, tables and downloads share the same model."""
 
+import advanced
+import decisions
 import csv
 from html import escape
 from io import StringIO
@@ -8,10 +10,12 @@ import math
 
 import numpy as np
 from shiny import App, reactive, render, ui
+from assessment import CASES, assessment, bind_case
 from _portfolio_ui import drawings, keys, ledger as table, lesson_notes, note, STYLE
 from _svg import line, text, figure
 from _practice import lesson_page, practice
 from model import one, two, ruin, loading_choice, choices
+from syllabus import CONTRACT
 from syllabus import LESSONS, COMMON, DISCLAIMER, NOTES, PROMPT, VIEWS, FORMULAS
 
 SLIDERS = {
@@ -26,6 +30,10 @@ TITLES = {
     "risk": "Ultimate ruin probability",
     "regret": "Extra risk (basis points)",
 }
+
+
+SLIDERS.update(decisions.SETTINGS)
+SLIDERS.update(advanced.SETTINGS)
 
 
 def guides(code, mode):
@@ -47,6 +55,10 @@ def cash(p):
 
 def experiment(code, mode, v):
     """Build policy points in model units. Distinguish the cap from a decision."""
+    if code in advanced.SETTINGS:
+        return advanced.experiment(code, mode, v)
+    if code in decisions.SETTINGS:
+        return decisions.experiment(code, mode, v)
     u = 3
     if code == "P01":
         u = 0
@@ -149,9 +161,7 @@ def experiment(code, mode, v):
         marks=marks,
         limit=limit,
         msg=msg,
-        title="Ruin at zero capital"
-        if code == "P04" and mode == "rho"
-        else TITLES[mode],
+        title="Ruin at zero capital" if code == "P04" and mode == "rho" else TITLES[mode],
         names=names,
         entries=entries,
         selected=selected,
@@ -164,6 +174,8 @@ def experiment(code, mode, v):
 
 
 def curve(d, *, compact):
+    if "lines" in d:
+        return decisions.draw(d, compact=compact)
     left, right, top, bottom = (56, 334, 32, 237) if compact else (85, 756, 35, 276)
     high = float(np.max(d["y"]))
     low = float(np.min(d["y"]))
@@ -226,6 +238,8 @@ def curve(d, *, compact):
 
 
 def grid_csv(d):
+    if "lines" in d:
+        return decisions.download(d)
     stream = StringIO()
     writer = csv.writer(stream)
     writer.writerow(
@@ -284,17 +298,21 @@ def lesson(code):
     page = lesson_page(
         code,
         title,
-        PROMPT[code],
+        ("PhD · " if int(code[1:]) >= 9 else "M2 · ") + PROMPT[code],
         STYLE,
         modes,
         settings,
         questions,
         linked=linked,
         redraw=False,
+        after=assessment(code) if code in CASES else None,
     )
     path = Path(__file__).parent / "notebooks" / (code + ".ipynb")
 
     def server(input, output, session):
+        if code in CASES:
+            bind_case(code, input, output)
+
         _, sel = practice(
             input,
             settings,
@@ -310,16 +328,18 @@ def lesson(code):
 
         @render.text
         def chart_title():
-            return {"P01": "One stream", "P03": "Two mandates", "P04": "Two streams"}[
-                code
-            ]
+            if code in advanced.SETTINGS:
+                return advanced.HEADINGS[code]
+            if code in decisions.SETTINGS:
+                return decisions.HEADINGS[code]
+            return {"P01": "One stream", "P03": "Two mandates", "P04": "Two streams"}[code]
 
         @render.ui
         def legend():
             return keys(
                 *zip(
                     ("disc safe", "disc action", "disc recovered"),
-                    guides(code, input.mode()),
+                    data()["lines"] if code >= "P05" else guides(code, input.mode()),
                 )
             )
 
@@ -351,7 +371,11 @@ def lesson(code):
             return table(
                 d["names"],
                 d["entries"],
-                "Capital u is in €1,000. A marker can represent more than one choice. The CSV retains full precision. "
+                d.get(
+                    "foot",
+                    "Capital u is in €1,000. A marker can represent more than one choice. The CSV retains full precision.",
+                )
+                + " "
                 + DISCLAIMER,
                 d["selected"],
             )
@@ -371,7 +395,13 @@ def lesson(code):
             ui.modal_show(
                 lesson_notes(
                     code + " · " + title,
-                    ui.p(COMMON),
+                    ui.p(
+                        CONTRACT[code]
+                        if code in CONTRACT
+                        else COMMON
+                        if code < "P06"
+                        else "The annual gross premium is €1,250. We evaluate expected amounts over one year. No ruin probability is computed."
+                    ),
                     ui.h3(a),
                     ui.p(b),
                     ui.div(*(ui.p(f) for f in FORMULAS[code]), class_="equation"),

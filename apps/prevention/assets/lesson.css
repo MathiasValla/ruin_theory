@@ -246,3 +246,5 @@ header .btn:focus-visible { outline-color:white; }
     .unit-index { left:50%; transform:translateX(-50%); }
 }
 @media(max-width:365px) { .unit-nav .unit-links { gap:3px; font-size:12px; } }
+
+.unit-index { max-height: min(60vh, 570px); overflow-y: auto; }

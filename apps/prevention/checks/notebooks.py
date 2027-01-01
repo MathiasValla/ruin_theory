@@ -5,7 +5,23 @@ import nbclient
 import nbformat
 
 base = Path(__file__).resolve().parents[1]
-for code, count in zip(["P01", "P02", "P03", "P04"], [3, 5, 3, 6]):
+for code, count in zip(
+    [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "P08",
+        "P09",
+        "P10",
+        "P11",
+        "P12",
+    ],
+    [3, 5, 3, 6, 3, 3, 3, 3, 3, 3, 3, 3],
+):
     book = nbformat.read(base / "notebooks" / (code + ".ipynb"), as_version=4)
     nbformat.validate(book)
     for cell in book.cells:

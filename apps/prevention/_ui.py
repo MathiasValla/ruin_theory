@@ -53,7 +53,7 @@ def masthead():
                     '<path d="M2 35H40" stroke="white" stroke-width="2"/></svg>'
                 ),
                 ui.span("Ruin Theory", class_="brand"),
-                ui.span("Prevention lab · M2", class_="tagline"),
+                ui.span("Prevention lab", class_="tagline"),
                 class_="identity",
             ),
             ui.div(

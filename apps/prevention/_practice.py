@@ -33,9 +33,7 @@ def controls(settings, questions, linked=(), redraw=True):
                 class_="control-top",
             ),
             ui.div(
-                ui.input_action_button(
-                    "less", icon("minus"), aria_label="Decrease selected value"
-                ),
+                ui.input_action_button("less", icon("minus"), aria_label="Decrease selected value"),
                 *(
                     ui.panel_conditional(
                         " || ".join(f"input.mode === '{mode}'" for mode in linked)
@@ -55,9 +53,7 @@ def controls(settings, questions, linked=(), redraw=True):
                     for key, (title, low, high, step, initial) in settings.items()
                     if key not in linked[1:]
                 ),
-                ui.input_action_button(
-                    "more", icon("plus"), aria_label="Increase selected value"
-                ),
+                ui.input_action_button("more", icon("plus"), aria_label="Increase selected value"),
                 class_="adjust",
             ),
             ui.output_ui("meaning", aria_live="polite"),
@@ -73,9 +69,7 @@ def controls(settings, questions, linked=(), redraw=True):
         ),
         ui.div(
             ui.div(icon("target"), "Your turn", class_="kicker"),
-            ui.input_radio_buttons(
-                "answer", *questions[next(iter(settings))][:2], selected=[]
-            ),
+            ui.input_radio_buttons("answer", *questions[next(iter(settings))][:2], selected=[]),
             ui.input_action_button(
                 "check",
                 ui.span("Check answer", icon("next")),
@@ -104,6 +98,7 @@ def lesson_page(
     *,
     linked=(),
     redraw=True,
+    after=None,
 ):
     return layout(
         code,
@@ -112,10 +107,11 @@ def lesson_page(
         stylesheet,
         visual(modes),
         controls(settings, questions, linked, redraw),
+        after=after,
     )
 
 
-def layout(code, title, prompt, stylesheet, figure, panel):
+def layout(code, title, prompt, stylesheet, figure, panel, *, after=None):
     return ui.page_fluid(
         lesson_header(code),
         ui.tags.style(stylesheet.read_text(encoding="utf-8")),
@@ -130,12 +126,11 @@ def layout(code, title, prompt, stylesheet, figure, panel):
                 class_="intro",
             ),
             ui.div(figure, panel, class_="workspace"),
+            after,
             ui.tags.section(
                 ui.div(
                     ui.h2(icon("ledger"), ui.output_text("table_title", inline=True)),
-                    ui.download_button(
-                        "ledger_csv", "Download CSV", icon=icon("download")
-                    ),
+                    ui.download_button("ledger_csv", "Download CSV", icon=icon("download")),
                     class_="ledger-title",
                 ),
                 ui.output_ui("ledger"),
@@ -148,9 +143,7 @@ def layout(code, title, prompt, stylesheet, figure, panel):
     )
 
 
-def practice(
-    input, settings, questions, hints, initial_seed, *, linked=(), advance_seed=None
-):
+def practice(input, settings, questions, hints, initial_seed, *, linked=(), advance_seed=None):
     """Bind question, stepping, reset and redraw handlers to this Shiny session."""
     order = list(settings)
     seed = reactive.value(initial_seed)
@@ -202,9 +195,7 @@ def practice(
         _, low, high, _, _ = settings[input.mode()]
         ui.update_action_button("less", disabled=selected() == low)
         ui.update_action_button("more", disabled=selected() == high)
-        ui.update_action_button(
-            "check", disabled=not input.answer() or bool(submitted.get())
-        )
+        ui.update_action_button("check", disabled=not input.answer() or bool(submitted.get()))
 
     @reactive.effect
     @reactive.event(input.check)

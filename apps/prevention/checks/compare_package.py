@@ -117,6 +117,155 @@ def run():
                 atol=1e-10,
                 rtol=0,
             )
+    import decisions as d
+
+    u = np.arange(201) / 10
+    q = rt.finite_mean_iso_loss_ruin(
+        u,
+        heavy_frequency=0.5,
+        light_frequency=0.5,
+        mu=1,
+        beta=2.5,
+        premium=1.25,
+        removed_loss=0.16,
+        prevention_cost=0.08,
+        mechanism="frequency",
+        n_simulations=d.N,
+        seed=d.SEED,
+    )
+    np.testing.assert_allclose(q.probabilities, d.risk(u), rtol=0, atol=1e-14)
+    print("P05 three policies at 201 reserves agree with package sampling")
+
+    def opt(**kw):
+        return rt.optimize_seasonal_prevention(
+            [0.8, 0.2],
+            durations=[0.5, 0.5],
+            response=rt.PreventionResponseCurve(),
+            max_prevention=1,
+            **kw,
+        )
+
+    for lag in (0, 1):
+        p = opt(budget=0.25, lag_steps=lag)
+        np.testing.assert_allclose(p.amounts, [0, 0.5] if lag else [0.5, 0], atol=1e-10)
+        np.testing.assert_allclose(p.effective_amounts, [0.5, 0], atol=1e-10)
+        check(
+            "P06/P08 minimum annual claims in euros",
+            p.controlled_loss * 1000,
+            sum(d.calendar(250)),
+        )
+    for cap in (None, 0.0, 0.1, 0.25, 0.4, 0.5):
+        p = opt(budget_ceiling=cap)
+        paid = min(d.FREE, cap * 1000 if cap is not None else np.inf)
+        np.testing.assert_allclose(p.amounts, [paid / 500, 0], atol=1e-10)
+        check(
+            "P07 annual outflow in euros", p.total_outflow * 1000, paid + d.spend(paid)
+        )
+    q = rt.optimize_seasonal_prevention(
+        [0.8, 0.2],
+        durations=[0.5, 0.5],
+        response=rt.PreventionResponseCurve(shape=2),
+        max_prevention=0.5,
+        budget_convention="amount",
+    )
+    np.testing.assert_allclose(q.amounts, [d.FREE / 1000, 0], atol=1e-10)
+    import advanced as a
+
+    # Fresh independent simulations, with dependence retained within each policy pair.
+    for phase in (0, 1):
+        eq, opt, g, se = a.trials()[1 + phase]
+        result = rt.compare_seasonal_prevention(
+            [1.6, 0.4],
+            [rt.exponential(1), rt.exponential(1)],
+            {"equal": [0.25, 0.25], "P06": [0.5, 0]},
+            response=lambda p: math.exp(-p),
+            premium_rate=1.25,
+            initial_capital=1,
+            horizon=1,
+            durations=[0.5, 0.5],
+            starting_phase=phase / 2,
+            n_simulations=20_000,
+            seed=1909 + phase,
+        )
+        for actual, expected in zip(
+            result.ruined.mean(axis=1), [eq[40], opt[40]], strict=True
+        ):
+            assert abs(actual - expected) < 5 * math.sqrt(
+                expected * (1 - expected) * (1 / 20_000 + 1 / 200_000)
+            )
+        assert abs(result.absolute_gains[1] - g[40]) < 5 * math.hypot(
+            result.gain_standard_errors[1], se[40]
+        )
+        print("P09 phase", phase, "independent paired gain", result.absolute_gains[1])
+    opt = rt.optimize_seasonal_lundberg(
+        [1.6, 0.4],
+        [rt.exponential(1 / 0.75), rt.exponential(0.5)],
+        response=rt.PreventionResponseCurve(),
+        premium_rate=1.25,
+        max_prevention=1,
+        durations=[0.5, 0.5],
+        budget=0.25,
+    )
+    check(
+        "P10 root maximizer in euros", opt.allocation.amounts[0] * 500, a.root_policy()
+    )
+    np.testing.assert_allclose(
+        opt.coefficient, a.annual(a.root_policy())[1], atol=1e-10, rtol=0
+    )
+    # The package's base durations must sum to one. Change the time unit to two years.
+    # A numerical rate doubles, so the rate cap doubles and response coefficient halves.
+    for step in (100, 50, 25, 5, 1):
+        result = rt.optimize_dynamic_prevention_calendar(
+            np.array(a.WEIGHTS) / 1000,
+            initial_budget=0.5,
+            max_prevention=2,
+            effectiveness=0.5,
+            durations=[0.25] * 4,
+            budget_grid_size=500 // step + 1,
+        )
+        _, V, take = a.backward(step)
+        np.testing.assert_allclose(result.value_function * 1000, V, atol=1e-8, rtol=0)
+        np.testing.assert_allclose(
+            result.amounts * 250, a.schedule(take), atol=1e-8, rtol=0
+        )
+        print("P11 step", step, "expected cost", 1000 * result.controlled_pressure)
+    for k in (1, 0.5):
+        h = rt.optimize_heavy_tail_prevention_calendar(
+            [0.12, 0.08],
+            tail_index=0.5,
+            annual_budget=0.25,
+            max_prevention=1,
+            frequency_effectiveness=float(k == 1),
+            severity_effectiveness=float(k == 0.5),
+            durations=[0.5, 0.5],
+            annual_capacity=25.25,
+        )
+        C, T, H = a.heavy(a.tail_choice(k), k)
+        np.testing.assert_allclose(
+            [
+                500 * h.calendar.amounts[0],
+                h.calendar.controlled_pressure,
+                h.expected_time_to_ruin_asymptotic,
+            ],
+            [a.tail_choice(k), C, T],
+            atol=1e-7,
+            rtol=0,
+        )
+        jump = rt.heavy_tail_one_big_jump_ruin_probability(
+            h.calendar,
+            tail_index=0.5,
+            initial_capital=100,
+            annual_capacity=25.25,
+            horizon=1,
+        )
+        np.testing.assert_allclose(jump, H, atol=1e-12, rtol=0)
+        print("P12 effectiveness", k, "C, scale, heuristic", C, T, H)
+    for name, value in [("frequency", 1.5625), ("heavy_severity", 1.25)]:
+        check(
+            "P12 common response",
+            rt.infinite_mean_prevention_multiplier(0.2, 0.5, mechanism=name),
+            value,
+        )
     print("All comparisons passed.")
 
 

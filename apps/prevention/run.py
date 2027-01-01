@@ -1,4 +1,4 @@
-"""Start the three independent apps and P02 together, or one lesson by ID."""
+"""Start the eleven independent apps and P02 together, or one lesson by ID."""
 
 import argparse
 from contextlib import AsyncExitStack, asynccontextmanager
@@ -82,10 +82,10 @@ if __name__ == "__main__":
         "code",
         nargs="?",
         type=str.upper,
-        choices=["ALL", "P01", "P03", "P04"],
+        choices=["ALL", *(k for k in LESSONS if k != "P02")],
         default="ALL",
     )
-    parser.add_argument("--port", type=int, default=8756)
+    parser.add_argument("--port", type=int, default=8762)
     args = parser.parse_args()
     if not 0 < args.port < 65536:
         parser.error("Choose a port from 1 to 65535.")
