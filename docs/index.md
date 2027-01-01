@@ -9,6 +9,8 @@ The package includes classical Cramer-Lundberg formulas, finite-time discrete
 recursions, prevention models, red-time diagnostics, Markov-modulated and
 multirisk models, heavy-tail asymptotics, and reproducible validation examples.
 
+[Ruin 101](ruin101.md) continues from Foundations and Ultimate ruin to [Light tails and risk comparisons](ruin101.md#light-tails-and-risk-comparisons).
+
 ## Status
 
 - Development status: alpha / research preview.

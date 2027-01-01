@@ -88,6 +88,8 @@ def lesson_header(code):
 def unit_name(code):
     from ._foundations import ULTIMATE
 
+    if code.startswith("B"):
+        return "Risk comparisons"
     return "Ultimate ruin" if code in ULTIMATE else "Foundations"
 
 
@@ -97,7 +99,9 @@ def reading_order(code):
 
     if not ACTIVE.get():
         return None
-    lessons = ULTIMATE if code in ULTIMATE else LESSONS
+    from ._comparison_text import COMPARISONS
+
+    lessons = COMPARISONS if code in COMPARISONS else ULTIMATE if code in ULTIMATE else LESSONS
     codes = list(lessons)
     index = codes.index(code)
 

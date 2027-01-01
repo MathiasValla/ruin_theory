@@ -24,6 +24,11 @@ nav:
       - U05 · Two types of exponential severity: labs/u05.md
       - U06 · A geometric sum by hand: labs/u06.md
       - U07 · A simulated event versus an ultimate probability: labs/u07.md
+      - B01 · The adjustment coefficient: labs/b01.md
+      - B02 · Lundberg’s inequality: labs/b02.md
+      - B03 · The Cramér–Lundberg approximation: labs/b03.md
+      - B04 · Ordering risks with identical means: labs/b04.md
+      - B05 · Four insurers with the same expected surplus: labs/b05.md
   - Features: features.md
   - References: references.md
   - Validation: validation.md

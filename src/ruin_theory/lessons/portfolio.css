@@ -129,3 +129,8 @@
     #mode label span { padding-inline:7px; font-size:12px; }
     #mode .shiny-options-group { flex-wrap:wrap; }
 }
+
+/* Leave the reset action room beside longer unit names on a narrow phone. */
+@media(max-width:365px) {
+    .intro:has(.eyebrow) .eyebrow { font-size:10px; letter-spacing:.06em; gap:5px; }
+}

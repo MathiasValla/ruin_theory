@@ -56,3 +56,20 @@ numerical result for each method family.
 | Panjer recursion and loss-model discretization | Degenerate severities reproduce exact binomial, Poisson-thinning, geometric and negative-binomial count laws; TVaR/quantile conventions are checked. | `tests/test_aggregate.py`; `tests/test_loss_utilities.py` |
 | INAR/BINAR by-claim simulations | INAR expected by-claim counts for four periods are `[11.0, 11.1, 11.11, 11.111]`; BINAR expected counts match the matrix recursion. | `notebooks/validation/inar_binar_byclaim_reproduction.ipynb`; `tests/test_integer_byclaims.py` |
 | Package-level public API and plotting | Public API smoke tests verify exported names; plotting tests ensure diagnostics return Matplotlib axes without requiring display backends. | `tests/test_public_api.py`; `tests/test_plotting.py` |
+
+## Light tails and risk comparisons
+
+See [B01–B05](ruin101.md#light-tails-and-risk-comparisons).
+`tests/test_comparison_lessons.py` checks admissible roots, the minimal
+capital blocks, the U05 two-rate formula and the B04 pathwise coupling.
+For B05 the same 20,000 sets give both the ten-year peak and first
+passage times from €3,000. Seed 505 is separate from the F08 cohort.
+The B05 notebook checks the four ten-year estimates against independent
+package simulations with seeds 605–608, 3,000 paths each. Five combined
+standard errors provide a regression tolerance. The 95% Wilson intervals
+are marginal and pointwise. The two matched contrasts use the sample
+variance of the differences. No simultaneous coverage is claimed.
+
+Run `python scripts/check_validation_notebooks.py`. With the comparisons
+launcher running, use `node scripts/check_comparisons_browser.cjs` with
+Chrome and Playwright installed for the linked browser check.

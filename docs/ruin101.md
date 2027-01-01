@@ -140,12 +140,55 @@ ultimate estimate below 10% certify the lifetime ceiling? Both methods can
 miss failures. A lower bound above 10% would rule the policy out. A valid
 upper bound at or below 10% would certify the ceiling.
 
+## Light tails and risk comparisons
+
+Start after U07. Keep F06’s annual premium of €1,250, mean payment of
+€1,000 and Poisson rate one. Keep F01’s strict deficit rule. Capital
+sliders use euros. Formulas use years and thousands of euros. Use γ for
+the adjustment coefficient, ρ for the loss ratio and R(t) for reserve.
+
+```bash
+python -m ruin_theory.lessons comparisons
+```
+
+[Start B01](http://127.0.0.1:8776/b01/). The five apps open at their
+own defaults. Follow the arrows and complete the three views in order.
+Each notebook includes worked solutions and a doctoral extension.
+
+| Lesson | Question | Open |
+| --- | --- | --- |
+| [B01 · The adjustment coefficient](labs/b01.md) | When does a positive adjustment root exist? | [Open B01](http://127.0.0.1:8776/b01/) |
+| [B02 · Lundberg’s inequality](labs/b02.md) | How much extra capital does a guarantee require here? | [Open B02](http://127.0.0.1:8776/b02/) |
+| [B03 · The Cramér–Lundberg approximation](labs/b03.md) | How accurate is the leading exponential term? | [Open B03](http://127.0.0.1:8776/b03/) |
+| [B04 · Ordering risks with identical means](labs/b04.md) | Can we rank lifetime risk at every reserve? | [Open B04](http://127.0.0.1:8776/b04/) |
+| [B05 · Four insurers with the same expected surplus](labs/b05.md) | Can equal expected balances hide different ruin risks? | [Open B05](http://127.0.0.1:8776/b05/) |
+
+U06 changed the arrival rate, loading and payment law for a grid calculation.
+Return to U07’s baseline. B01 and B03 briefly use the U05 mixture. B04
+uses F04’s two payment sizes with U03’s arrival rate. B05 restores the
+ten-year deadline and continuous observation from F08.
+
+### One decision, four kinds of evidence
+
+The capital desk offers €10,500 for a 10% lifetime risk ceiling. Can you
+certify this amount using a bound, an equivalent, a distributional order
+or a ten-year simulation?
+
+**Worked decision.** Under U03’s exponential assumption the exact risk
+is 9.797%. The B02 bound of 12.246% is inconclusive. U05’s mixture fails
+the ceiling at 27.862%. B03’s approximation is very close there, and the
+exact second term settles the comparison. B04 proves a lifetime ranking
+for the two bill laws without giving a numerical certificate by itself.
+The B05 estimates refer to ten years. All four estimates at €10,500
+fall below 10%, leaving the lifetime question open on that evidence alone.
+
 ## Run one lesson separately
 
 Use the individual code instead of `foundations`, for example
 `python -m ruin_theory.lessons F09`. Open the address printed by that
 command. The standalone ports run from 8732 for F01 through 8741 for F10,
 then 8743 for U01 through 8747 for U05.
+The B apps use 8771 through 8775, with the linked unit at 8776.
 Each app page gives its own command. Open U06 and U07 from U05. Use `--port 8750` if needed.
 Stop a launcher with Ctrl+C. The same commands work with an installed
 wheel and the optional lesson dependencies. Shiny and Jupyter are

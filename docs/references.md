@@ -247,3 +247,11 @@ reading of ruin theory for this project. The package documentation cites the
 original articles, monographs and software papers whenever a result or API is
 implemented. We thank Claude Lefevre for the notes, discussions and guidance
 that shaped the prevention and periodic-risk directions.
+
+## Light tails and risk comparisons
+
+- [B01](labs/b01.md) · Claude Lefèvre, handwritten course, pp. 13–16 and 18. S. Asmussen and H. Albrecher, Ruin Probabilities, 2nd edition (2010), IV.5 (5.1), Example 5.1 and IV.6.
+- [B02](labs/b02.md) · Claude Lefèvre, handwritten course, pp. 14–17. S. Asmussen and H. Albrecher, Ruin Probabilities, 2nd edition (2010), IV.5, Theorem 5.2. The capital grid is a classroom constraint.
+- [B03](labs/b03.md) · Claude Lefèvre, handwritten course, pp. 14–16. S. Asmussen and H. Albrecher, Ruin Probabilities, 2nd edition (2010), IV.5, Theorem 5.3 (5.5) and Example 5.4. The mixture is the U05 example.
+- [B04](labs/b04.md) · Claude Lefèvre, handwritten course, pp. 21–25. S. Asmussen and H. Albrecher, Ruin Probabilities, 2nd edition (2010), IV.8, Proposition 8.2 and Corollary 8.4. The coupled experiment uses IV.2 and XV.2.
+- [B05](labs/b05.md) · Claude Lefèvre, handwritten course, pp. 18–25. S. Asmussen and H. Albrecher, Ruin Probabilities, 2nd edition (2010), V.1 (1.6), X.1–2 and XV.1. Wilson (1927), pp. 209–210. The matched design is a teaching experiment.

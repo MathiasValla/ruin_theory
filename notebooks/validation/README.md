@@ -40,3 +40,13 @@ Run the five apps with `python -m ruin_theory.lessons ultimate`. The two final p
 - [U05 · Two types of exponential severity](../../docs/labs/u05.md) · [Notebook](u05_severity_mixture.ipynb)
 - [U06 · A geometric sum by hand](../../docs/labs/u06.md) · Notebook practical · [Notebook](./u06_geometric_sum.ipynb)
 - [U07 · A simulated event versus an ultimate probability](../../docs/labs/u07.md) · Notebook practical · [Notebook](./u07_simulating_ultimate_ruin.ipynb)
+
+## Light tails and risk comparisons
+
+Run `python -m ruin_theory.lessons comparisons` after U07.
+
+- [B01 · The adjustment coefficient](../../docs/labs/b01.md) · [Notebook](b01_adjustment_coefficient.ipynb)
+- [B02 · Lundberg’s inequality](../../docs/labs/b02.md) · [Notebook](b02_lundberg_inequality.ipynb)
+- [B03 · The Cramér–Lundberg approximation](../../docs/labs/b03.md) · [Notebook](b03_cramer_lundberg.ipynb)
+- [B04 · Ordering risks with identical means](../../docs/labs/b04.md) · [Notebook](b04_convex_order.ipynb)
+- [B05 · Four insurers with the same expected surplus](../../docs/labs/b05.md) · [Notebook](b05_four_insurers.ipynb)

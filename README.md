@@ -16,6 +16,8 @@
 
 [Ruin 101 student lessons](docs/ruin101.md) include Shiny for Python apps and notebooks with worked solutions. Install the optional tools with `python -m pip install -e ".[lessons,notebooks]"` and start with `python -m ruin_theory.lessons foundations`.
 
+After Ultimate ruin, start [Light tails and risk comparisons](docs/ruin101.md#light-tails-and-risk-comparisons) with `python -m ruin_theory.lessons comparisons`.
+
 The first release focuses on a reliable computational core:
 
 - Cramer-Lundberg and Sparre-Andersen reserve processes.
