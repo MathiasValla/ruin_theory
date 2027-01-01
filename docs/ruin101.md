@@ -153,7 +153,7 @@ python -m ruin_theory.lessons comparisons
 
 [Start B01](http://127.0.0.1:8776/b01/). The five apps open at their
 own defaults. Follow the arrows and complete the three views in order.
-Each notebook includes worked solutions and a doctoral extension.
+B01 and B02 are M1. B03–B05 require an M2 derivation after the guided questions.
 
 | Lesson | Question | Open |
 | --- | --- | --- |

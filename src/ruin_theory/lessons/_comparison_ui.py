@@ -6,6 +6,7 @@ from io import StringIO
 
 import numpy as np
 from shiny import App, reactive, render, ui
+from ._comparison_cases import CASES, assessment, bind_case
 from ._comparisons import COLORS, DASH, grid, coefficient
 from ._comparison_text import COMPARISONS, READING, VIEWS, PROMPT, position
 from ._portfolio_ui import STYLE, drawings, ledger as table, lesson_notes, note
@@ -120,16 +121,20 @@ def lesson(code, notebook_path):
     page = lesson_page(
         code,
         title,
-        PROMPT[code],
+        ("M1 · " if code in ("B01", "B02") else "M2 · ") + PROMPT[code],
         STYLE,
         {k: v.label for k, v in views.items()},
         settings,
         questions,
         linked=linked,
         redraw=False,
+        after=assessment(code) if code in CASES else None,
     )
 
     def server(input, output, session):
+        if code in CASES:
+            bind_case(code, input, output)
+
         _, selected = practice(
             input, settings, questions, {k: v.hint for k, v in views.items()}, 0, linked=linked
         )

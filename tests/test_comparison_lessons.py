@@ -48,7 +48,7 @@ def test_student_assets(code):
     body = "".join("".join(c["source"]) for c in cells)
     assert all(c == "\n" or ord(c) >= 32 for c in body)
     assert "\nho" not in body and body.count("$") % 2 == 0
-    for s in ("## Exercises", "## Worked solutions", "## Doctoral extension", "**Reading.**"):
+    for s in ("## Exercises", "## Worked solutions", "## Assessed case · Solution", "**Reading.**"):
         assert s in body
     if code != "B05":
         assert f"**Next · B0{int(code[-1]) + 1}" in body
