@@ -294,3 +294,6 @@ DEFENCE = {
     "annual": "Annual recovery dominates path by path at the same d. Its price decreases strictly up to 6, hence the matched annual attachment is no smaller. Equal means then allow a convex-order comparison of annual retained losses by the capped-loss argument.",
     "slope": "At a positive mass the second difference divided by h² grows like mass/h. Away from this finite support the transform is locally affine and the difference eventually vanishes.",
 }
+
+for _key in ("L01", "L02", "L03"):
+    MODEL[_key] = "M1 · " + MODEL[_key]

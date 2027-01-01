@@ -43,7 +43,9 @@ def test_student_work(code):
         for t in (
             UNIT[code][0],
             "Worked solutions",
-            "Doctoral extension",
+            "## Assessed case · Solution"
+            if code in ("L01", "L02", "L03")
+            else "Doctoral extension",
             "Reading",
             "AI assistance",
         )
