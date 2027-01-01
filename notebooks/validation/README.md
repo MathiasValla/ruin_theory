@@ -50,3 +50,7 @@ Run `python -m ruin_theory.lessons comparisons` after U07.
 - [B03 · The Cramér–Lundberg approximation](../../docs/labs/b03.md) · [Notebook](b03_cramer_lundberg.ipynb)
 - [B04 · Ordering risks with identical means](../../docs/labs/b04.md) · [Notebook](b04_convex_order.ipynb)
 - [B05 · Four insurers with the same expected surplus](../../docs/labs/b05.md) · [Notebook](b05_four_insurers.ipynb)
+
+## Aggregate losses and insurance contracts
+
+Run L01–L06 in order or independently. Each contains three experiments, a doctoral extension and worked solutions. L06 is available from the L05 app. All scenarios are synthetic and deterministic.

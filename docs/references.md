@@ -255,3 +255,19 @@ that shaped the prevention and periodic-risk directions.
 - [B03](labs/b03.md) · Claude Lefèvre, handwritten course, pp. 14–16. S. Asmussen and H. Albrecher, Ruin Probabilities, 2nd edition (2010), IV.5, Theorem 5.3 (5.5) and Example 5.4. The mixture is the U05 example.
 - [B04](labs/b04.md) · Claude Lefèvre, handwritten course, pp. 21–25. S. Asmussen and H. Albrecher, Ruin Probabilities, 2nd edition (2010), IV.8, Proposition 8.2 and Corollary 8.4. The coupled experiment uses IV.2 and XV.2.
 - [B05](labs/b05.md) · Claude Lefèvre, handwritten course, pp. 18–25. S. Asmussen and H. Albrecher, Ruin Probabilities, 2nd edition (2010), V.1 (1.6), X.1–2 and XV.1. Wilson (1927), pp. 209–210. The matched design is a teaching experiment.
+
+## Aggregate losses and insurance contracts
+
+**L01** · Claude Lefèvre, handwritten course, pp. 29 and 35–38. S. Asmussen and H. Albrecher, Ruin Probabilities, 2nd ed. (2010), XVI.2c, Proposition 2.4, equations (2.10)–(2.12).
+
+**L02** · Lefèvre p. 29 and S. Asmussen and H. Albrecher, Ruin Probabilities, 2nd ed. (2010), XVI.2c give the aggregate law. For the upper tail use C. Acerbi and D. Tasche, On the coherence of Expected Shortfall (2002), Proposition 3.2 and (3.3), applied to profit −S at tail probability 1−α.
+
+**L03** · Companion exercise to Lefèvre pp. 26–28 and S. Asmussen and H. Albrecher, Ruin Probabilities, 2nd ed. (2010), XVI.4. The primary contract definitions and equality convention follow ruin_theory.coverage_transform.
+
+**L04** · Claude Lefèvre, handwritten course, pp. 26–28. S. Asmussen and H. Albrecher, Ruin Probabilities, 2nd ed. (2010), XVI.4, Lemma 4.3 and Proposition 4.6, and IV.5. The price stress is an extension.
+
+**L05** · Lefèvre pp. 26–29 and S. Asmussen and H. Albrecher, Ruin Probabilities, 2nd ed. (2010), XVI.4, equation (4.1), Proposition 4.4 and Remark 4.5. The common-attachment experiment uses a different constraint from the theorem.
+
+**L06** · J. Beirlant and J. L. Teugels (1992), Modeling large claims in non-life insurance, Insurance: Mathematics and Economics 11, 17–29, §4.2, p. 25. For the fixed layer see Lefèvre pp. 26–28 and S. Asmussen and H. Albrecher, Ruin Probabilities, 2nd ed. (2010), XVI.4.
+
+[Acerbi and Tasche, full text](https://arxiv.org/abs/cond-mat/0104295) · [Beirlant and Teugels, publisher record](https://doi.org/10.1016/0167-6687(92)90085-P)

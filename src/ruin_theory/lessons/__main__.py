@@ -5,6 +5,7 @@ import os
 import sys
 
 from ._comparison_text import COMPARISONS
+from ._contract_text import CONTRACTS
 from ._foundations import LESSONS, ULTIMATE, linked_unit, location
 
 PORTS = {code: 8732 + i for i, code in enumerate(LESSONS)}
@@ -13,14 +14,21 @@ PORTS.update({code: 8743 + i for i, code in enumerate(ULTIMATE)})
 PORTS["ULTIMATE"] = 8748
 PORTS.update({code: 8771 + i for i, code in enumerate(COMPARISONS)})
 PORTS["COMPARISONS"] = 8776
+PORTS.update({code: 8781 + i for i, code in enumerate(CONTRACTS)})
+PORTS["CONTRACTS"] = 8786
 PREVENTION = {"P01": 8751, "P03": 8753, "P04": 8754, "PREVENTION": 8756}
 PORTS.update(PREVENTION)
-UNITS = {"FOUNDATIONS": LESSONS, "ULTIMATE": ULTIMATE, "COMPARISONS": COMPARISONS}
+UNITS = {
+    "FOUNDATIONS": LESSONS,
+    "ULTIMATE": ULTIMATE,
+    "COMPARISONS": COMPARISONS,
+    "CONTRACTS": CONTRACTS,
+}
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Run Ruin 101 locally. Use foundations for F01–F10, ultimate for U01–U07 including two notebook practicals, comparisons for B01–B05 or prevention for P01–P04 including the P02 notebook."
+        description="Run Ruin 101 locally. Use foundations for F01–F10, ultimate for U01–U07 including two notebook practicals, comparisons for B01–B05, contracts for L01–L06 including the L06 notebook or prevention for P01–P04 including the P02 notebook."
     )
     parser.add_argument("lesson", type=str.upper, choices=PORTS)
     parser.add_argument("--port", type=int, help="Override the local port.")

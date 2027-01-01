@@ -11,6 +11,8 @@ multirisk models, heavy-tail asymptotics, and reproducible validation examples.
 
 [Ruin 101](ruin101.md) continues from Foundations and Ultimate ruin to [Light tails and risk comparisons](ruin101.md#light-tails-and-risk-comparisons).
 
+[Aggregate losses and insurance contracts](ruin101.md#aggregate-losses-and-insurance-contracts) adds five interactive lessons and six practicals.
+
 ## Status
 
 - Development status: alpha / research preview.

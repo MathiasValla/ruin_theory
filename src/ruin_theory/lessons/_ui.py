@@ -88,6 +88,8 @@ def lesson_header(code):
 def unit_name(code):
     from ._foundations import ULTIMATE
 
+    if code.startswith("L"):
+        return "Contracts"
     if code.startswith("B"):
         return "Risk comparisons"
     return "Ultimate ruin" if code in ULTIMATE else "Foundations"
@@ -101,7 +103,17 @@ def reading_order(code):
         return None
     from ._comparison_text import COMPARISONS
 
-    lessons = COMPARISONS if code in COMPARISONS else ULTIMATE if code in ULTIMATE else LESSONS
+    from ._contract_text import CONTRACTS
+
+    lessons = (
+        CONTRACTS
+        if code in CONTRACTS
+        else COMPARISONS
+        if code in COMPARISONS
+        else ULTIMATE
+        if code in ULTIMATE
+        else LESSONS
+    )
     codes = list(lessons)
     index = codes.index(code)
 
@@ -114,7 +126,7 @@ def reading_order(code):
             ui.tags.details(
                 ui.tags.summary(
                     f"{unit_name(code)} · {index + 1} of {len(codes)}"
-                    + (" apps" if code in ULTIMATE else "")
+                    + (" apps" if code in ULTIMATE or code in CONTRACTS else "")
                 ),
                 ui.div(
                     *(
@@ -130,6 +142,8 @@ def reading_order(code):
             if index < len(codes) - 1
             else ui.a("U06–07 ↓", href="#practicals")
             if code == "U05"
+            else ui.a("L06 ↓", href="#practicals")
+            if code == "L05"
             else ui.span("End"),
             class_="unit-links",
         ),

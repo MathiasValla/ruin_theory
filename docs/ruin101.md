@@ -182,6 +182,34 @@ for the two bill laws without giving a numerical certificate by itself.
 The B05 estimates refer to ten years. All four estimates at €10,500
 fall below 10%, leaving the lifetime question open on that evidence alone.
 
+## Aggregate losses and insurance contracts
+
+Start the five linked apps and download L06 from L05.
+
+~~~bash
+python -m ruin_theory.lessons contracts
+~~~
+
+[Open the linked unit](http://127.0.0.1:8786/l01/). Allow one hour per lesson.
+Use the notebook for each derivation and the app for the numerical challenge.
+Enter three decimal places. After each calculation, defend the result before
+opening **Check your argument**. The app checks numbers. Discuss the written
+argument with a partner or compare it with the worked proof.
+
+| Lesson | Decision |
+| --- | --- |
+| [L01 · Counting laws beyond Poisson](labs/l01.md) | An underwriter proposes replacing every count model by a Poisson law with the same mean. Audit the implied frequency of quiet years, the dispersion and the upper tail. |
+| [L02 · VaR and tail value at risk](labs/l02.md) | Reconcile three different figures reported as the average of the worst 5% of years. Quantify the sensitivity to rare large losses. |
+| [L03 · Deductibles, limits and franchise coverage](labs/l03.md) | A broker offers a franchise instead of an ordinary deductible. Determine the price of changing the wording, and explain why a small inflation shock can make the historical premium misleading. |
+| [L04 · Reinsurance and retained losses](labs/l04.md) | Choose a treaty at a fixed expected cession. Determine how much more the insurer could pay for the preferred layer before its advantage in adjustment coefficient disappears. |
+| [L05 · Annual stop-loss](labs/l05.md) | Audit a quote that uses the same attachment in two contracts. Then redesign the annual treaty to match the per-claim budget. |
+| [L06 · Reinsurance by rank](labs/l06.md) | A reinsurer offers to cover the two largest claims above the third largest. Distinguish paying ranked amounts from paying ranked excesses. Derive and verify an exact finite-sample premium. |
+
+The four-exposure annual law carries from L01 to L02 and L05. L03 uses an
+empirical list. L04 returns to B01 and B04 with the two-point model from
+Lefèvre. L06 specifies its own sampling model. A change in the payment unit,
+premium rule or time horizon calls for a new comparison.
+
 ## Run one lesson separately
 
 Use the individual code instead of `foundations`, for example

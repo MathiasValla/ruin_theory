@@ -18,6 +18,8 @@
 
 After Ultimate ruin, start [Light tails and risk comparisons](docs/ruin101.md#light-tails-and-risk-comparisons) with `python -m ruin_theory.lessons comparisons`.
 
+Start [Aggregate losses and insurance contracts](docs/ruin101.md#aggregate-losses-and-insurance-contracts) with `python -m ruin_theory.lessons contracts`. L01–L05 have Shiny apps and notebooks. L06 is a notebook on rank reinsurance.
+
 The first release focuses on a reliable computational core:
 
 - Cramer-Lundberg and Sparre-Andersen reserve processes.

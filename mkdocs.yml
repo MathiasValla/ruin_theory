@@ -29,6 +29,12 @@ nav:
       - B03 · The Cramér–Lundberg approximation: labs/b03.md
       - B04 · Ordering risks with identical means: labs/b04.md
       - B05 · Four insurers with the same expected surplus: labs/b05.md
+      - L01 · Counting laws beyond Poisson: labs/l01.md
+      - L02 · VaR and tail value at risk: labs/l02.md
+      - L03 · Deductibles, limits and franchise coverage: labs/l03.md
+      - L04 · Reinsurance and retained losses: labs/l04.md
+      - L05 · Annual stop-loss: labs/l05.md
+      - L06 · Reinsurance by rank: labs/l06.md
   - Features: features.md
   - References: references.md
   - Validation: validation.md
