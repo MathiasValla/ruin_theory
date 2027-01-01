@@ -202,7 +202,7 @@ def test_ultimate_notebook_practicals(key):
     assert key.upper() not in PORTS
     assert not any(c.get("outputs") for c in cells)
     body = "".join("".join(c["source"]) for c in cells)
-    for section in ("## Exercises", "## Worked solutions", "## Doctoral extension", "**Reading.**"):
+    for section in ("## Exercises", "## Worked solutions", "## Guided check", "**Reading.**"):
         assert section in body
     if key == "u06":
         assert "**Next · U07" in body
