@@ -379,6 +379,27 @@ environment. S05 samples it at reviews and checks the reserve at those
 dates only. Zero survives throughout. The three individual apps use ports
 8871, 8872 and 8875. S01 is also a starting point for P06.
 
+## Multiple portfolios
+
+Run `python -m ruin_theory.lessons groups` and [open G01](http://127.0.0.1:8886/g01/).
+In G03 select **G04 / G05** or scroll below the ledger to download the
+two remaining seminars. The individual apps use ports 8881–8883.
+
+| Session | Preparation | Format |
+| --- | --- | --- |
+| [G01 · Ruin in several dimensions](labs/g01.md) | D01 | M2 · App and notebook |
+| [G02 · Common shocks](labs/g02.md) | G01 | M2 · App and notebook |
+| [G03 · Allocating a fixed reserve](labs/g03.md) | H06 and G01 | PhD · Interactive seminar |
+| [G04 · Dividends and penalties across lines](labs/g04.md) | G01, S05 and V04 | PhD · Notebook |
+| [G05 · A numerical check for group dividends](labs/g05.md) | G04 | Researcher · Notebook |
+
+G01 changes the failure test on the same histories. G02 changes dependence
+and keeps the marginal losses fixed. Both observe the two balances only at
+reviews. G03 changes to continuous observation and continues the processes
+after failure to value the full area of shortfall. In G04 a deficit on A
+ends both payment streams. G05 keeps that contract and studies a numerical
+boundary on B. In every model a balance of zero is solvent.
+
 ## Run one lesson separately
 
 Use the individual code instead of `foundations`, for example

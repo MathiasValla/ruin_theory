@@ -25,6 +25,8 @@ multirisk models, heavy-tail asymptotics, and reproducible validation examples.
 
 [Seasons and changing environments](ruin101.md#seasons-and-changing-environments) covers periodic ruin, storm calibration and Markov regimes. Run `python -m ruin_theory.lessons seasons` for three apps and five notebooks.
 
+[Multiple portfolios](ruin101.md#multiple-portfolios) covers common shocks, reserve allocation and group payments. Run `python -m ruin_theory.lessons groups` for three apps and five notebooks.
+
 ## Status
 
 - Development status: alpha / research preview.

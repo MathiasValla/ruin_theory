@@ -143,3 +143,15 @@ With `python -m ruin_theory.lessons seasons` running, use
 `node scripts/check_seasons_browser.cjs` with Playwright and Chrome.
 The checks cover the seven interactive views, the two shared seminar
 controls, CSV units, navigation, downloads and mobile widths.
+
+## Multiple portfolios
+
+Run `python -m pytest tests/test_group_lessons.py` and execute G01–G05.
+
+- G01 verifies all three stopping events by independent enumeration and checks the conditional targets on paths continued after a deficit.
+- G02 compares the analytic formulas with sums of independent Poisson masses and with the package vector recursion. Check separate and pooled failure at a shared intensity of 0.6 against independence.
+- G03 compares the projected analytic solution, an active-set search, a grid and a bounded scalar minimisation. It distinguishes the printed numbers in Loisel's 2004 thesis from the minima of its displayed unweighted formula.
+- G04 checks undiscounted occupation rewards against 30,000 simulated paths with seed 404. Five Monte Carlo standard errors are used as a regression tolerance. Expected time is bounded by four years.
+- G05 tests a second generator against the package with clipping, then records nonfatal boundary exits separately. At depth 32 and 48 years the midpoint error due to these two truncations is bounded by 0.000163 in thousands of euros at unit mesh. This excludes floating-point and drift discretisation error.
+
+With `python -m ruin_theory.lessons groups` running, use `node scripts/check_groups_browser.cjs` with Playwright and Chrome. It covers seven views, desktop and mobile layouts, navigation, conditional grading, both seminar controls, CSV exports and all five notebook downloads.

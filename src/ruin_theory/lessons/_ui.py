@@ -88,6 +88,8 @@ def lesson_header(code):
 def unit_name(code):
     from ._foundations import ULTIMATE
 
+    if code.startswith("G"):
+        return "Multiple portfolios"
     if code.startswith("S"):
         return "Seasons"
     if code.startswith("I"):
@@ -116,15 +118,16 @@ def reading_order(code):
     from ._arrival_text import ARRIVALS, PRACTICALS
     from ._dividend_text import DIVIDENDS, PRACTICALS as V_BOOKS
 
+    from ._group_text import GROUPS, PRACTICALS as G_BOOKS
     from ._season_text import SEASONS, PRACTICALS as S_BOOKS
 
     lessons = ACTIVE.get()
     if not lessons:
         return None
     # V02 has distinct neighbours and downloads in its two host units.
-    books = S_BOOKS if lessons is SEASONS else V_BOOKS if lessons is DIVIDENDS else PRACTICALS
+    books = next((items for unit, items in ((GROUPS, G_BOOKS), (SEASONS, S_BOOKS), (DIVIDENDS, V_BOOKS)) if lessons is unit), PRACTICALS)
     name = "Unit V" if lessons is DIVIDENDS else "Unit A" if lessons is ARRIVALS else unit_name(code)
-    suffix = " apps" if lessons in (ULTIMATE, CONTRACTS, HORIZONS, LATTICE, ARRIVALS, DIVIDENDS, SEASONS) else ""
+    suffix = " apps" if lessons in (ULTIMATE, CONTRACTS, HORIZONS, LATTICE, ARRIVALS, DIVIDENDS, SEASONS, GROUPS) else ""
     codes = list(lessons)
     index = codes.index(code)
 
@@ -164,7 +167,7 @@ def reading_order(code):
             if code == "H06"
             else ui.span("End"),
             class_="unit-links",
-            style="flex-wrap:wrap" if lessons in (ARRIVALS, DIVIDENDS, SEASONS) else None,
+            style="flex-wrap:wrap" if lessons in (ARRIVALS, DIVIDENDS, SEASONS, GROUPS) else None,
         ),
         ui.p(lessons[code][1]),
         class_="wrap unit-nav",

@@ -86,3 +86,11 @@ S02 also distributes S03 and S04. Each notebook sets up its own account.
 The four M2 sessions have five worked problems each. S05 develops a
 research seminar on persistence and selection. S03 generates all daily
 records locally. There are no external data dependencies.
+
+## Multiple portfolios
+
+Open G01–G03 with `python -m ruin_theory.lessons groups`. G03 also
+distributes G04 and G05. Each notebook defines its own model. G01 and
+G02 have five worked problems each. The three seminars that follow use
+replication checks, independent calculations and research directions.
+G05 bounds truncation error at fixed mesh for the payment defined in G04.

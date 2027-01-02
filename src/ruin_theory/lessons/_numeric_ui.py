@@ -38,12 +38,14 @@ def numeric_lesson(
     context=None,
     research=None,
     shared_review=None,
+    second_control=None,
 ):
     views = unit.VIEWS[code]
     modes = list(views)
     title = unit.UNIT[code][0]
     # A two-parameter seminar keeps both controls when switching estimands.
     paired = shared_review is not None
+    caption2, lo2, hi2, step2, field2 = second_control or ("Number of reviews", 1, 12, 1, "reviews")
 
     def slider_id(mode):
         return modes[0] if paired else mode
@@ -73,18 +75,18 @@ def numeric_lesson(
             ),
             ui.TagList(
                 ui.div(
-                    ui.h2("Number of reviews"),
+                    ui.h2(caption2),
                     ui.output_text("review_value", inline=True),
                     class_="control-top",
                 ),
                 ui.div(
                     ui.input_action_button(
-                        "earlier", icon("minus"), aria_label="Remove one review"
+                        "earlier", icon("minus"), aria_label="Decrease " + caption2
                     ),
                     ui.input_slider(
-                        "review", "Number of reviews", 1, 12, shared_review, step=1, width="100%"
+                        "review", caption2, lo2, hi2, shared_review, step=step2, width="100%"
                     ),
-                    ui.input_action_button("later", icon("plus"), aria_label="Add one review"),
+                    ui.input_action_button("later", icon("plus"), aria_label="Increase " + caption2),
                     class_="adjust",
                 ),
             )
@@ -158,18 +160,18 @@ def numeric_lesson(
 
             @reactive.effect
             def review_limits():
-                ui.update_action_button("earlier", disabled=input.review() == 1)
-                ui.update_action_button("later", disabled=input.review() == 12)
+                ui.update_action_button("earlier", disabled=input.review() == lo2)
+                ui.update_action_button("later", disabled=input.review() == hi2)
 
             @reactive.effect
             @reactive.event(input.earlier)
             def earlier():
-                ui.update_slider("review", value=max(1, int(input.review()) - 1))
+                ui.update_slider("review", value=max(lo2, int(input.review()) - step2))
 
             @reactive.effect
             @reactive.event(input.later)
             def later():
-                ui.update_slider("review", value=min(12, int(input.review()) + 1))
+                ui.update_slider("review", value=min(hi2, int(input.review()) + step2))
 
         if research:
 
@@ -376,7 +378,7 @@ def numeric_lesson(
             g, i = data()
             stream = StringIO()
             writer = csv.writer(stream)
-            fields = ["reviews"] if paired else []
+            fields = [field2] if paired else []
             horizon = [int(input.review())] if paired else []
             writer.writerow(["view", *fields, *g.columns(), "selected"])
             for j, row in enumerate(zip(*g.columns().values(), strict=True)):

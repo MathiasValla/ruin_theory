@@ -76,6 +76,11 @@ nav:
       - S03 · Calibrating a storm season: labs/s03.md
       - S04 · Taking a generator to review dates: labs/s04.md
       - S05 · A random risk environment: labs/s05.md
+      - G01 · Ruin in several dimensions: labs/g01.md
+      - G02 · Common shocks: labs/g02.md
+      - G03 · Allocating a fixed reserve: labs/g03.md
+      - G04 · Dividends and penalties across lines: labs/g04.md
+      - G05 · A numerical check for group dividends: labs/g05.md
   - Features: features.md
   - References: references.md
   - Validation: validation.md

@@ -7,6 +7,7 @@ import sys
 from ._arrival_text import ARRIVALS
 from ._dividend_text import DIVIDENDS
 from ._byclaim_text import BYCLAIMS
+from ._group_text import GROUPS
 from ._season_text import SEASONS
 from ._comparison_text import COMPARISONS
 from ._contract_text import CONTRACTS
@@ -31,6 +32,7 @@ PORTS.update(ARRIVALS=8850, DIVIDENDS=8860)
 PORTS.update({code: 8850 + int(code[1:]) for code in DIVIDENDS})
 PORTS.update(I01=8861, I02=8862, BYCLAIMS=8863)
 PORTS.update(S01=8871, S02=8872, S05=8875, SEASONS=8876)
+PORTS.update(G01=8881, G02=8882, G03=8883, GROUPS=8886)
 PREVENTION = {"P01": 8751, "P03": 8753, "P04": 8754, "PREVENTION": 8756}
 PREVENTION.update({f"P{i:02}": 8820+i for i in range(5,13)})
 PORTS.update(PREVENTION)
@@ -45,12 +47,13 @@ UNITS = {
     "DIVIDENDS": DIVIDENDS,
     "BYCLAIMS": BYCLAIMS,
     "SEASONS": SEASONS,
+    "GROUPS": GROUPS,
 }
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Run Ruin 101 locally. Use foundations for F01–F10, ultimate for U01–U07 including two notebook practicals, comparisons for B01–B05, contracts for L01–L06 including the L06 notebook, horizons for H01–H07, lattice for D01–D11, arrivals for A01–A09 with V02, dividends for V01–V07, byclaims for I01–I02, seasons for S01–S05 or prevention for P01–P12 including the P02 notebook."
+        description="Run Ruin 101 locally. Use foundations for F01–F10, ultimate for U01–U07 including two notebook practicals, comparisons for B01–B05, contracts for L01–L06 including the L06 notebook, horizons for H01–H07, lattice for D01–D11, arrivals for A01–A09 with V02, dividends for V01–V07, byclaims for I01–I02, seasons for S01–S05, groups for G01–G05 or prevention for P01–P12 including the P02 notebook."
     )
     parser.add_argument("lesson", type=str.upper, choices=PORTS)
     parser.add_argument("--port", type=int, help="Override the local port.")
