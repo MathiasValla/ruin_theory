@@ -25,9 +25,13 @@ def notes(mode, value):
 
 
 def lesson(code, notebook_path):
+    from ._foundations import ACTIVE
+    from ._dividend_text import DIVIDENDS
+
+    companions = () if ACTIVE.get() is DIVIDENDS else unit.PRACTICALS.get(code, ())
     books = {
         key: notebook_path.with_name(f"{key.lower()}_{unit.NAMES[key]}.ipynb")
-        for key in unit.PRACTICALS.get(code, ())
+        for key in companions
     }
     extra = None
     if books:

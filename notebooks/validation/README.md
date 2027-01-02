@@ -66,3 +66,7 @@ Run D01–D11 in order. All examples are deterministic. D01–D06 use M1 materia
 ## Renewal arrivals and alternative risk models
 
 Work through A01–A05, V02, A06–A09. The linked launcher is `python -m ruin_theory.lessons arrivals`. A02, A05 and A07 provide extra notebook downloads. Use an independent kernel for each practical or run the sequence in order. Each account resets the assumptions.
+
+## Interest, targets and dividends
+
+Work through V01–V07 in order. The launcher is `python -m ruin_theory.lessons dividends`. Download V05 and V06 from V04. V02 is shared with A. Review the boundary convention once and continue to V03. The final session compares three payment conventions on the same simulated histories.

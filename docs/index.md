@@ -19,6 +19,8 @@ multirisk models, heavy-tail asymptotics, and reproducible validation examples.
 
 [Renewal arrivals and alternative risk models](ruin101.md#renewal-arrivals-and-alternative-risk-models) includes five apps and nine practicals, with V02 available as a separate bridge.
 
+[Interest, targets and dividends](ruin101.md#interest-targets-and-dividends) includes five apps and seven practicals. V02 is shared with the alternative risk models unit.
+
 ## Status
 
 - Development status: alpha / research preview.

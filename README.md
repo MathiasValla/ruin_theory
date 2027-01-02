@@ -26,6 +26,8 @@ Start [Discrete time and lattice methods](docs/ruin101.md#discrete-time-and-latt
 
 Start [Renewal arrivals and alternative risk models](docs/ruin101.md#renewal-arrivals-and-alternative-risk-models) with `python -m ruin_theory.lessons arrivals`. Use V02 between A05 and A06 for the two-sided exit calculation.
 
+Start [Interest, targets and dividends](docs/ruin101.md#interest-targets-and-dividends) with `python -m ruin_theory.lessons dividends`. V02 is shared with A. Open V05 and V06 from V04.
+
 The first release focuses on a reliable computational core:
 
 - Cramer-Lundberg and Sparre-Andersen reserve processes.

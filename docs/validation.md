@@ -96,3 +96,16 @@ and boundary counterexamples. Run `python scripts/check_validation_notebooks.py`
 for the code cells. For the interactive tests launch `python -m ruin_theory.lessons arrivals`
 and use `node scripts/check_arrivals_browser.cjs` with Playwright and Chrome.
 For a standalone check, launch the individual app and pass its code to the script.
+
+## Interest, targets and dividends
+
+Use `python -m pytest tests/test_dividend_lessons.py`. Independent checks
+include quadrature of the survival derivative in V01, integrated level hazards
+in V03, a system retaining the claim convolution in V04, a bounded gamma
+mixture in V06 and a boundary identity for cash at positive force in V07.
+The notebooks include seeded checks using five-standard-error diagnostics.
+Run `python scripts/check_validation_notebooks.py` to execute the code cells.
+Launch `python -m ruin_theory.lessons dividends` and use
+`node scripts/check_dividends_browser.cjs` with Playwright and Chrome.
+For a standalone check, launch the individual app and pass its code to the script.
+The A and V checks both exercise V02 with different navigation and downloads.

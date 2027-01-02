@@ -311,6 +311,38 @@ in A08 and the claim phase in A09. In particular distinguish observing a clock
 from observing its current phase. In A06 count a strict exit. In A07 and A08
 exhaustion at zero is the event. In A09 zero survives a claim.
 
+## Interest, targets and dividends
+
+Start with `python -m ruin_theory.lessons dividends` and [open V01](http://127.0.0.1:8860/v01/).
+Prepare F08, U03 and the annual investment rule in D05. From V01 through
+V06 allow one hour each. Set aside 90 minutes for V07. Each of the five
+apps tests two calculations. Enter three decimals, then defend the assumptions.
+Use **Notebook** to download the practical and work through five questions.
+
+V02 belongs to both A and V. If you have already completed it in A, check how
+an exact hit differs from a strict exit and move to V03. At V04 download
+**V05** and **V06** below the table. Complete both before opening V07.
+
+| Lesson | Level | Insurance question |
+|---|---|---|
+| [V01 · Interest on reserves](labs/v01.md) | M2 | A treasury team forecasts a five percent force on reserves. How much initial capital would give the same ultimate risk without investment? |
+| [V02 · Reaching a target before ruin](labs/v02.md) | M2 | An insurer will release capital when its reserve reaches 3. What fraction of the portfolio can get there before a deficit? |
+| [V03 · Maximum before default and its hazard](labs/v03.md) | M2 | A supervisor wants the largest reserve observed before failure. Should businesses that never fail disappear from the sample? |
+| [V04 · A horizontal dividend barrier](labs/v04.md) | M2 | An insurer distributes every euro above a fixed reserve. Can its investors receive substantial dividends even if eventual ruin is certain? |
+| [V05 · Why dividend payments recur](labs/v05.md) | M2 | An analyst plans for one dividend period per firm that reaches the ceiling. How many periods will be missed? |
+| [V06 · Lifetime dividend amounts](labs/v06.md) | M2 | A shareholder asks for the distribution of lifetime cash receipts. How can the median be much smaller than the expected amount? |
+| [V07 · Interest at a reflecting barrier](labs/v07.md) | PhD | A simulation and an analytic report disagree about dividends under interest. Are they recording the same payments at the same dates? |
+
+### Audit the payment convention
+
+The annual investment factor in D05, the reserve force in V01 and the
+discount rate in V04 answer different questions. The reserve earns
+interest in V01 and V07 only. V02 and V03 have no barrier payments.
+V04 distributes cash at the ceiling and discounts from each payment date.
+V05 counts visits. V06 values all cash at face amount. V07 separately
+values each visit at its own end. A cash receipt after first hit is compatible
+with eventual ruin. None of these exercises recommends a dividend policy.
+
 ## Run one lesson separately
 
 Use the individual code instead of `foundations`, for example

@@ -81,7 +81,7 @@ def location(code):
     return root / "apps" / code.lower() / "app.py"
 
 
-def _load(code):
+def _load(code, lessons):
     """Match the standalone Shiny loader for apps with sibling helper files.
 
     App loading is synchronous at launcher startup. Restore import state
@@ -90,7 +90,7 @@ def _load(code):
     path = location(code)
     siblings = [p.stem for p in path.parent.glob("*.py") if p.name != "app.py"]
     previous = {k: sys.modules.pop(k) for k in siblings if k in sys.modules}
-    token = ACTIVE.set(True)
+    token = ACTIVE.set(lessons)
     sys.path.insert(0, str(path.parent))
     try:
         return runpy.run_path(str(path), run_name=f"lesson_{code}")["app"]
@@ -116,7 +116,7 @@ def linked_unit(lessons):
     async def start(request):
         return RedirectResponse(f"./{next(iter(lessons)).lower()}/")
 
-    apps = {code: _load(code) for code in lessons}
+    apps = {code: _load(code, lessons) for code in lessons}
 
     @asynccontextmanager
     async def lifespan(app):

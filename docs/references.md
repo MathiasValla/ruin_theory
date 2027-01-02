@@ -350,3 +350,35 @@ No private course scans are included.
 **A08** · Goffard and Lefèvre (2018), Duality in ruin problems for ordered risk models, HAL 01398910v2, §2 example 3 and Corollary 3.2. The identification exercise is an independent extension.
 
 **A09** · Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., II.2 Proposition 2.1 for the embedded walk and VI.2 for signed jumps. Lefèvre p. 34 motivates the renewal extension. The finite race is derived here.
+
+## Interest, targets and dividends
+
+Lefèvre's handwritten course, p. 34, introduces state-dependent cash flows.
+The horizontal policy and the constant-interest model appear in different
+parts of Asmussen and Albrecher (2010), *Ruin Probabilities*, second edition.
+For the maximum and the dividend count use [Loisel's 2004 Lyon 1 doctoral thesis, Part I, Chapter 2](https://www.ressources-actuarielles.net/EXT/ISFA/1226.nsf/0/33d51cd1beb125dac1256f79002a4f2e/%24FILE/these_loisel.pdf#page=86).
+Page numbers below use printed pagination.
+
+**Payment convention.** The count law on p. 73 starts with one period on first
+hit. The mixture on p. 74, equation (2.21), has the same convention. For hit
+probability h, continuation probability β and mean reward m, that law yields
+hm/(1−β). The expression in Proposition I.7 corresponds algebraically to
+hβm/(1−β), which would exclude the first reward. V07 checks the difference
+at a vanishing barrier. The proposed interpretation makes no claim about
+authorial intent. The trajectories in the package record cash. The analytic
+payment helper values receipts at the end of each visit with unit flow by
+default. Match the rate and reward definition before comparing results.
+
+**V01** · Lefèvre, handwritten course p. 34 for state-dependent premium income. Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., VIII.2, Proposition 2.1 and Corollary 2.4, equation (2.2).
+
+**V02** · Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., II.2 p. 24 for the race and XI.3 Theorem 3.2 for the scale ratio. Here zero survives and we use a direct restart argument.
+
+**V03** · S. Loisel (2004), Lyon 1 doctoral thesis, Part I, Chapter 2, §2.3, Theorems I.14–I.15, equations (2.5)–(2.6), and Propositions I.2–I.3. We specialise to zero interest.
+
+**V04** · Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., VIII.1, pp. 220–221 for the fixed policy and discounted objective. The calculation below solves the exponential first-claim equation for this policy.
+
+**V05** · S. Loisel (2004), Lyon 1 doctoral thesis, Part I, Chapter 2, §2.5.1, p. 73 for the displayed count law and p. 74 for the restart. Each initial visit is counted here.
+
+**V06** · S. Loisel (2004), Lyon 1 doctoral thesis, Part I, Chapter 2, §2.5.1, Proposition I.8, equation (2.21). We specialise to exponential periods without interest and invert the transform directly.
+
+**V07** · Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., VIII.1–2 and S. Loisel (2004), Lyon 1 doctoral thesis, Part I, Chapter 2, §2.5.1, pp. 73–74, Propositions I.7 and I.8. The comparison of payment conventions is an independent derivation.
