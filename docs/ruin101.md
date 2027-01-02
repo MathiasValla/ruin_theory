@@ -358,6 +358,27 @@ payment can generate another bill. Both accounts include the original
 loss once. The second session uses strict deficit at each paid review,
 including the last one. I01 and I02 also run separately on ports 8861 and 8862.
 
+## Seasons and changing environments
+
+Run `python -m ruin_theory.lessons seasons` and [open S01](http://127.0.0.1:8876/s01/).
+The three apps include all five notebooks. In S02, open **S03 / S04**
+or scroll below the ledger for both companion downloads. Allow an hour
+to 75 minutes per M2 practical and 90 minutes for the doctoral seminar.
+
+| Session | Preparation | Format |
+| --- | --- | --- |
+| [S01 · Periodic and seasonal risk](labs/s01.md) | F08 | M2 · App and notebook |
+| [S02 · Time-varying claim size and frequency](labs/s02.md) | S01 and D10 | M2 · App and notebook |
+| [S03 · Calibrating a storm season](labs/s03.md) | F03 and S01 | M2 · Notebook |
+| [S04 · Taking a generator to review dates](labs/s04.md) | D01 | M2 · Notebook |
+| [S05 · A random risk environment](labs/s05.md) | D01 and S04 | PhD · Interactive research seminar |
+
+In S01 and S02 ruin can occur between observation dates. S03 estimates a
+calendar before any spending decision. S04 changes the model to a random
+environment. S05 samples it at reviews and checks the reserve at those
+dates only. Zero survives throughout. The three individual apps use ports
+8871, 8872 and 8875. S01 is also a starting point for P06.
+
 ## Run one lesson separately
 
 Use the individual code instead of `foundations`, for example

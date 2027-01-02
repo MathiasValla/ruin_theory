@@ -397,3 +397,9 @@ default. Match the rate and reward definition before comparing results.
 **V06** · S. Loisel (2004), Lyon 1 doctoral thesis, Part I, Chapter 2, §2.5.1, Proposition I.8, equation (2.21). We specialise to exponential periods without interest and invert the transform directly.
 
 **V07** · Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., VIII.1–2 and S. Loisel (2004), Lyon 1 doctoral thesis, Part I, Chapter 2, §2.5.1, pp. 73–74, Propositions I.7 and I.8. The comparison of payment conventions is an independent derivation.
+
+## Seasons and changing environments
+
+- [S01](labs/s01.md) and [S02](labs/s02.md) follow S. Asmussen and H. Albrecher, *Ruin Probabilities*, 2nd edition (2010), VII.6a, pp. 196–197, (6.1)–(6.2) on periodic risk and arrival-weighted marks. C. Lefèvre, handwritten course p. 34, places these extensions in context. The two calendars and smooth interaction example are teaching constructions. The lattice crossing convention is developed in [D10](labs/d10.md).
+- [S03](labs/s03.md) adapts C. Minier, M. Valla and C. Lefèvre, *Seasonal prevention and ruin: a problem of optimal allocation calendar*, manuscript, §§5.1–5.2, (24)–(25). This synthetic calibration uses a different retention, time span and monetary scale. It reproduces no national loss estimates.
+- [S04](labs/s04.md) and [S05](labs/s05.md) use the environment and conditioning conventions of Asmussen and Albrecher, VII.1, pp. 165–166, with Example 1.1 motivating road conditions. Matrix identities and the finite-review Bernoulli example are derived in the notebooks. The three-review maximiser belongs to this example.

@@ -71,6 +71,11 @@ nav:
       - V07 · Interest at a reflecting barrier: labs/v07.md
       - I01 · Secondary losses from one event: labs/i01.md
       - I02 · Persistent by-claims with INAR and BINAR: labs/i02.md
+      - S01 · Periodic and seasonal risk: labs/s01.md
+      - S02 · Time-varying claim size and frequency: labs/s02.md
+      - S03 · Calibrating a storm season: labs/s03.md
+      - S04 · Taking a generator to review dates: labs/s04.md
+      - S05 · A random risk environment: labs/s05.md
   - Features: features.md
   - References: references.md
   - Validation: validation.md

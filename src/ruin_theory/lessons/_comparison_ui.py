@@ -15,7 +15,7 @@ from ._svg import figure, line, text
 from ._ultimate_text import ACCOUNT, RULE
 
 
-def draw(g, i, compact):
+def draw(g, i, compact, *, vertical=None):
     left, right, top, bottom = (54, 332, 30, 239) if compact else (72, 755, 34, 281)
     low = min(0.0, g.values.min())
     high = max(g.values.max(), g.limits[1].max() if g.limits else 0)
@@ -23,6 +23,9 @@ def draw(g, i, compact):
         low, high = 0.9, 1.005
     if g.reference is not None and g.x_label == "Histories (thousands)":
         low = min(0.15, g.limits[0].min())
+
+    if vertical is not None:
+        low, high = vertical
 
     def x(v):
         return round(left + (right - left) * (v - g.x[0]) / (g.x[-1] - g.x[0]), 2)

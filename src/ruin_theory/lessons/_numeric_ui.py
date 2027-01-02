@@ -37,10 +37,17 @@ def numeric_lesson(
     legend_labels=None,
     context=None,
     research=None,
+    shared_review=None,
 ):
     views = unit.VIEWS[code]
     modes = list(views)
     title = unit.UNIT[code][0]
+    # A two-parameter seminar keeps both controls when switching estimands.
+    paired = shared_review is not None
+
+    def slider_id(mode):
+        return modes[0] if paired else mode
+
     panel = ui.tags.aside(
         ui.div(
             ui.div(
@@ -52,17 +59,37 @@ def numeric_lesson(
                 ui.input_action_button("less", icon("minus"), aria_label="Decrease selected value"),
                 *(
                     ui.panel_conditional(
-                        f"input.mode === '{key}'",
+                        "true" if paired else f"input.mode === '{key}'",
                         ui.input_slider(
                             key, label, lo, hi, start, step=step, width="100%", sep=","
                         ),
                     )
                     for key, case in views.items()
+                    if not paired or key == modes[0]
                     for label, lo, hi, step, start in [case.slider]
                 ),
                 ui.input_action_button("more", icon("plus"), aria_label="Increase selected value"),
                 class_="adjust",
             ),
+            ui.TagList(
+                ui.div(
+                    ui.h2("Number of reviews"),
+                    ui.output_text("review_value", inline=True),
+                    class_="control-top",
+                ),
+                ui.div(
+                    ui.input_action_button(
+                        "earlier", icon("minus"), aria_label="Remove one review"
+                    ),
+                    ui.input_slider(
+                        "review", "Number of reviews", 1, 12, shared_review, step=1, width="100%"
+                    ),
+                    ui.input_action_button("later", icon("plus"), aria_label="Add one review"),
+                    class_="adjust",
+                ),
+            )
+            if paired
+            else None,
             ui.output_ui("meaning"),
             class_="setting",
         ),
@@ -105,11 +132,11 @@ def numeric_lesson(
 
         @reactive.calc
         def value():
-            return int(input[input.mode()]())
+            return int(input[slider_id(input.mode())]())
 
         @reactive.calc
         def data():
-            g = grid(input.mode())
+            g = grid(input.mode(), int(input.review())) if paired else grid(input.mode())
             _, low, _, step, _ = views[input.mode()].slider
             return g, (value() - low) // step
 
@@ -123,10 +150,33 @@ def numeric_lesson(
                     "advance", label="First case" if input.mode() == modes[-1] else "Next case"
                 )
 
+        if paired:
+
+            @render.text
+            def review_value():
+                return str(int(input.review()))
+
+            @reactive.effect
+            def review_limits():
+                ui.update_action_button("earlier", disabled=input.review() == 1)
+                ui.update_action_button("later", disabled=input.review() == 12)
+
+            @reactive.effect
+            @reactive.event(input.earlier)
+            def earlier():
+                ui.update_slider("review", value=max(1, int(input.review()) - 1))
+
+            @reactive.effect
+            @reactive.event(input.later)
+            def later():
+                ui.update_slider("review", value=min(12, int(input.review()) + 1))
+
         if research:
 
             @render.ui
             def commentary():
+                if paired:
+                    return research(input.mode(), value(), int(input.review()))
                 return research(input.mode(), value())
         else:
 
@@ -139,8 +189,11 @@ def numeric_lesson(
         @reactive.effect
         @reactive.event(input.reset)
         def reset():
+            if paired:
+                ui.update_slider("review", value=shared_review)
             for k, case in views.items():
-                ui.update_slider(k, value=case.slider[-1])
+                if not paired or k == modes[0]:
+                    ui.update_slider(k, value=case.slider[-1])
             ui.update_radio_buttons("mode", selected=modes[0])
 
         if not research:
@@ -154,7 +207,9 @@ def numeric_lesson(
 
         def adjust(direction):
             _, low, high, step, _ = views[input.mode()].slider
-            ui.update_slider(input.mode(), value=max(low, min(high, value() + direction * step)))
+            ui.update_slider(
+                slider_id(input.mode()), value=max(low, min(high, value() + direction * step))
+            )
 
         @reactive.effect
         @reactive.event(input.more)
@@ -321,9 +376,11 @@ def numeric_lesson(
             g, i = data()
             stream = StringIO()
             writer = csv.writer(stream)
-            writer.writerow(["view", *g.columns(), "selected"])
+            fields = ["reviews"] if paired else []
+            horizon = [int(input.review())] if paired else []
+            writer.writerow(["view", *fields, *g.columns(), "selected"])
             for j, row in enumerate(zip(*g.columns().values(), strict=True)):
-                writer.writerow([input.mode(), *row, int(i == j)])
+                writer.writerow([input.mode(), *horizon, *row, int(i == j)])
             yield stream.getvalue()
 
         @render.download_button(filename=notebook_path.name)

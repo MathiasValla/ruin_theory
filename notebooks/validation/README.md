@@ -78,3 +78,11 @@ follow-up costs to a parent and reconciles payment years. I02 reconstructs
 one preprint table entry, then studies shared ancestry and pooled ruin.
 The research seminar uses primary sources, diagnostics and open questions.
 The earlier `inar_binar_byclaim_reproduction.ipynb` is a separate API check.
+
+## Seasons and changing environments
+
+Work through S01–S05 with `python -m ruin_theory.lessons seasons`.
+S02 also distributes S03 and S04. Each notebook sets up its own account.
+The four M2 sessions have five worked problems each. S05 develops a
+research seminar on persistence and selection. S03 generates all daily
+records locally. There are no external data dependencies.

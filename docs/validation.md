@@ -128,3 +128,18 @@ With `python -m ruin_theory.lessons byclaims` running, use
 `node scripts/check_byclaims_browser.cjs` with Playwright and Chrome.
 The check covers both modes of I01, three I02 views, responsive layouts,
 navigation, downloads and the absence of grading controls in I02.
+
+## Seasons and changing environments
+
+Use `python -m pytest tests/test_season_lessons.py` and execute S01–S05.
+
+- S01 checks annual first passage against an exact formula and paired simulations. The Early minus Late difference is 0.6/e.
+- S02 compares exact inventory and boundary probabilities with independently integrated mark intensities. It distinguishes a boundary crossing from a review at the same time.
+- S03 reconciles each fitted monthly loss to capped daily totals. Nine years train the model. The tenth is held out. The tests include an entirely quiet year.
+- S04 checks row sums, the stationary law, a semigroup identity and simulated hidden returns.
+- S05 verifies the forward recursion against backward conditioning, enumeration through four reviews and a closed form for first failure at review three. At 70% persistence and eight reviews, the stationary mixture has ruin probability 0.374404.
+
+With `python -m ruin_theory.lessons seasons` running, use
+`node scripts/check_seasons_browser.cjs` with Playwright and Chrome.
+The checks cover the seven interactive views, the two shared seminar
+controls, CSV units, navigation, downloads and mobile widths.
