@@ -225,6 +225,21 @@ aggregate-distribution methods.
 The package supports independent event-level by-claims in continuous-time
 simulation and INAR/BINAR dependent by-claim counts in discrete time.
 
+- Minier, C., Loisel, S., and Mamode Khan, N. (2026).
+  [Some Prevention Studies in Ruin Theory and Their Application to the PFAS Issue](https://doi.org/10.3390/math14234405).
+  *Mathematics*, 14(23), 4405. Published 1 December 2026.
+  [I01](labs/i01.md) adapts the payment timing idea of §3.3, equation (10).
+  [I02](labs/i02.md) uses §5.1, equation (16) and Lemmas 1–2.
+- Minier, C., Loisel, S., and Mamode Khan, N. (2026).
+  [An INAR(1) Risk Model with by-claims applied to the PFAS issue](https://arxiv.org/abs/2611.18704v1).
+  Preprint, 6 November 2026. Section 8.1.1, Table 1, exponential pair,
+  capital 10. This is reference 1 in the journal paper.
+- Minier, C. (2025). Doctoral thesis, Université Claude Bernard Lyon 1,
+  defended 3 October. Chapter 3, §3.3.2, equations (3.7)–(3.9).
+  The seminar specifies independent thinnings by ordered edge and
+  derives the resulting covariance. Initialising independent Poisson
+  counts at equilibrium means does not establish joint stationarity.
+
 - McKenzie, E. (1985). Some simple models for discrete variate time series.
   *Water Resources Bulletin*, 21(4), 645-650.
 - Al-Osh, M. A., and Alzaid, A. A. (1987). First-order integer-valued

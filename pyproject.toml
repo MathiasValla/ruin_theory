@@ -242,3 +242,7 @@ exclude = ["/research"]
 "notebooks/validation/v06_lifetime_dividends.ipynb" = "ruin_theory/lessons/notebooks/validation/v06_lifetime_dividends.ipynb"
 "notebooks/validation/v07_interest_at_barrier.ipynb" = "ruin_theory/lessons/notebooks/validation/v07_interest_at_barrier.ipynb"
 "apps/v07/app.py" = "ruin_theory/lessons/apps/v07/app.py"
+"notebooks/validation/i01_secondary_losses.ipynb" = "ruin_theory/lessons/notebooks/validation/i01_secondary_losses.ipynb"
+"apps/i01/app.py" = "ruin_theory/lessons/apps/i01/app.py"
+"notebooks/validation/i02_persistent_byclaims.ipynb" = "ruin_theory/lessons/notebooks/validation/i02_persistent_byclaims.ipynb"
+"apps/i02/app.py" = "ruin_theory/lessons/apps/i02/app.py"

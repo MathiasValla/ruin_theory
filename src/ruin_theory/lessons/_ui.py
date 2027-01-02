@@ -88,6 +88,8 @@ def lesson_header(code):
 def unit_name(code):
     from ._foundations import ULTIMATE
 
+    if code.startswith("I"):
+        return "By-claims"
     if code.startswith("A"):
         return "Alternative models"
     if code.startswith("V"):

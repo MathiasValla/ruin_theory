@@ -343,6 +343,21 @@ V05 counts visits. V06 values all cash at face amount. V07 separately
 values each visit at its own end. A cash receipt after first hit is compatible
 with eventual ruin. None of these exercises recommends a dividend policy.
 
+## By-claims and serial dependence
+
+Run `python -m ruin_theory.lessons byclaims` and [start at I01](http://127.0.0.1:8863/i01/).
+Use **Python Notebook** in each application to download a clean copy.
+
+| Session | Preparation | Format |
+| --- | --- | --- |
+| [I01 · Secondary losses from one event](labs/i01.md) | F04 | M2 · 60 minutes · Two guided calculations and five worked problems in the notebook |
+| [I02 · Persistent by-claims with INAR and BINAR](labs/i02.md) | D01 and I01 | PhD · 90 minutes · Research seminar with replication and open directions |
+
+In I01, changing a payment date leaves the total bill unchanged. In I02 a
+payment can generate another bill. Both accounts include the original
+loss once. The second session uses strict deficit at each paid review,
+including the last one. I01 and I02 also run separately on ports 8861 and 8862.
+
 ## Run one lesson separately
 
 Use the individual code instead of `foundations`, for example

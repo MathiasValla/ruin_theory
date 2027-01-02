@@ -1,4 +1,4 @@
-"""A calculation and an oral defence for each selected scenario."""
+"""Slider experiments with a calculation or an ungraded research commentary."""
 
 import csv
 from io import StringIO
@@ -36,6 +36,7 @@ def numeric_lesson(
     plot=None,
     legend_labels=None,
     context=None,
+    research=None,
 ):
     views = unit.VIEWS[code]
     modes = list(views)
@@ -66,20 +67,24 @@ def numeric_lesson(
             class_="setting",
         ),
         ui.div(
-            ui.div(icon("target"), "Derive your answer", class_="kicker"),
-            ui.output_ui("problem", aria_live="polite"),
-            ui.input_text(
-                "estimate",
-                "Number to three decimals",
-                placeholder="Use the units above",
-                width="100%",
-            ),
-            ui.input_action_button("check", "Check calculation", class_="btn-primary"),
-            ui.output_ui("feedback", aria_live="polite"),
-            ui.div(
-                ui.input_action_button("reveal", "Worked solution"),
-                ui.input_action_button("advance", "Next case"),
-                style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px",
+            ui.output_ui("commentary")
+            if research
+            else ui.TagList(
+                ui.div(icon("target"), "Derive your answer", class_="kicker"),
+                ui.output_ui("problem", aria_live="polite"),
+                ui.input_text(
+                    "estimate",
+                    "Number to three decimals",
+                    placeholder="Use the units above",
+                    width="100%",
+                ),
+                ui.input_action_button("check", "Check calculation", class_="btn-primary"),
+                ui.output_ui("feedback", aria_live="polite"),
+                ui.div(
+                    ui.input_action_button("reveal", "Worked solution"),
+                    ui.input_action_button("advance", "Next case"),
+                    style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px",
+                ),
             ),
             class_="practice",
         ),
@@ -113,15 +118,23 @@ def numeric_lesson(
             _, low, high, _, _ = views[input.mode()].slider
             ui.update_action_button("less", disabled=value() == low)
             ui.update_action_button("more", disabled=value() == high)
-            ui.update_action_button(
-                "advance", label="First case" if input.mode() == modes[-1] else "Next case"
-            )
+            if not research:
+                ui.update_action_button(
+                    "advance", label="First case" if input.mode() == modes[-1] else "Next case"
+                )
 
-        @reactive.effect
-        @reactive.event(input.mode, value, input.reset)
-        def clear():
-            response.set(None)
-            ui.update_text("estimate", value="")
+        if research:
+
+            @render.ui
+            def commentary():
+                return research(input.mode(), value())
+        else:
+
+            @reactive.effect
+            @reactive.event(input.mode, value, input.reset)
+            def clear():
+                response.set(None)
+                ui.update_text("estimate", value="")
 
         @reactive.effect
         @reactive.event(input.reset)
@@ -130,12 +143,14 @@ def numeric_lesson(
                 ui.update_slider(k, value=case.slider[-1])
             ui.update_radio_buttons("mode", selected=modes[0])
 
-        @reactive.effect
-        @reactive.event(input.advance)
-        def advance():
-            ui.update_radio_buttons(
-                "mode", selected=modes[(modes.index(input.mode()) + 1) % len(modes)]
-            )
+        if not research:
+
+            @reactive.effect
+            @reactive.event(input.advance)
+            def advance():
+                ui.update_radio_buttons(
+                    "mode", selected=modes[(modes.index(input.mode()) + 1) % len(modes)]
+                )
 
         def adjust(direction):
             _, low, high, step, _ = views[input.mode()].slider
@@ -151,57 +166,59 @@ def numeric_lesson(
         def less():
             adjust(-1)
 
-        @reactive.effect
-        @reactive.event(input.check)
-        def grade():
-            response.set(input.estimate())
+        if not research:
 
-        @reactive.effect
-        @reactive.event(input.reveal)
-        def reveal():
-            response.set(True)
+            @reactive.effect
+            @reactive.event(input.check)
+            def grade():
+                response.set(input.estimate())
 
-        @render.ui
-        def problem():
-            return ui.p(views[input.mode()].task, style="margin:10px 0;font-weight:600")
+            @reactive.effect
+            @reactive.event(input.reveal)
+            def reveal():
+                response.set(True)
 
-        @render.ui
-        def feedback():
-            case = views[input.mode()]
-            attempt = response.get()
-            if attempt is None:
-                return ui.tags.details(
-                    ui.tags.summary("Hint"), ui.p(case.hint), style="margin-top:10px"
-                )
-            answer = target(input.mode(), value())
-            if attempt is not True:
-                result = check_number(attempt, answer)
-                if result is None:
-                    return ui.p(
-                        "Enter a finite decimal without a unit or thousands separator.",
-                        class_="retry",
-                        style="padding:10px;margin-top:10px",
+            @render.ui
+            def problem():
+                return ui.p(views[input.mode()].task, style="margin:10px 0;font-weight:600")
+
+            @render.ui
+            def feedback():
+                case = views[input.mode()]
+                attempt = response.get()
+                if attempt is None:
+                    return ui.tags.details(
+                        ui.tags.summary("Hint"), ui.p(case.hint), style="margin-top:10px"
                     )
-                if not result:
-                    return ui.p(
-                        f"Try again. {case.hint}",
-                        class_="retry",
-                        style="padding:10px;margin-top:10px",
-                    )
-            return ui.TagList(
-                ui.div(
-                    ui.strong(
-                        ("Solution" if attempt is True else "Correct") + f" · {answer:.6g}. "
+                answer = target(input.mode(), value())
+                if attempt is not True:
+                    result = check_number(attempt, answer)
+                    if result is None:
+                        return ui.p(
+                            "Enter a finite decimal without a unit or thousands separator.",
+                            class_="retry",
+                            style="padding:10px;margin-top:10px",
+                        )
+                    if not result:
+                        return ui.p(
+                            f"Try again. {case.hint}",
+                            class_="retry",
+                            style="padding:10px;margin-top:10px",
+                        )
+                return ui.TagList(
+                    ui.div(
+                        ui.strong(
+                            ("Solution" if attempt is True else "Correct") + f" · {answer:.6g}. "
+                        ),
+                        case.solution,
+                        class_="result success",
                     ),
-                    case.solution,
-                    class_="result success",
-                ),
-                ui.tags.details(
-                    ui.tags.summary("Check your argument"),
-                    ui.p(unit.DEFENCE[input.mode()]),
-                    style="margin-top:12px",
-                ),
-            )
+                    ui.tags.details(
+                        ui.tags.summary("Check your argument"),
+                        ui.p(unit.DEFENCE[input.mode()]),
+                        style="margin-top:12px",
+                    ),
+                )
 
         @reactive.effect
         @reactive.event(input.notes)
@@ -214,10 +231,11 @@ def numeric_lesson(
                 ),
             ]
             sections.extend(supplement(input.mode(), value()))
-            for v in views.values():
-                sections.extend(
-                    [ui.h3(v.label), ui.p(v.instruction), ui.p(v.hint), ui.p(v.defense)]
-                )
+            if not research:
+                for v in views.values():
+                    sections.extend(
+                        [ui.h3(v.label), ui.p(v.instruction), ui.p(v.hint), ui.p(v.defense)]
+                    )
             ui.modal_show(lesson_notes(f"{code} · {title}", *sections, ui.p(unit.READING[code])))
 
         @render.text
@@ -274,11 +292,13 @@ def numeric_lesson(
             g, i = data()
             return note(
                 " · ".join(
-                    f"{label} {g.display(s[i])}"
+                    f"{label} = {g.display(s[i])}" if research else f"{label} {g.display(s[i])}"
                     for label, s in zip(g.labels, g.values, strict=True)
                 )
                 + ".",
-                ui.div(ui.strong("Defend your reasoning. "), views[input.mode()].defense),
+                views[input.mode()].focus
+                if research
+                else ui.div(ui.strong("Defend your reasoning. "), views[input.mode()].defense),
             )
 
         @render.text

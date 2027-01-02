@@ -21,6 +21,8 @@ multirisk models, heavy-tail asymptotics, and reproducible validation examples.
 
 [Interest, targets and dividends](ruin101.md#interest-targets-and-dividends) includes five apps and seven practicals. V02 is shared with the alternative risk models unit.
 
+[By-claims and serial dependence](ruin101.md#by-claims-and-serial-dependence) pairs an M2 practical with a PhD research seminar. Run `python -m ruin_theory.lessons byclaims`.
+
 ## Status
 
 - Development status: alpha / research preview.

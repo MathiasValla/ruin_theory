@@ -28,6 +28,8 @@ Start [Renewal arrivals and alternative risk models](docs/ruin101.md#renewal-arr
 
 Start [Interest, targets and dividends](docs/ruin101.md#interest-targets-and-dividends) with `python -m ruin_theory.lessons dividends`. V02 is shared with A. Open V05 and V06 from V04.
 
+[By-claims and serial dependence](docs/ruin101.md#by-claims-and-serial-dependence) pairs an M2 practical with a PhD research seminar. Run `python -m ruin_theory.lessons byclaims`.
+
 The first release focuses on a reliable computational core:
 
 - Cramer-Lundberg and Sparre-Andersen reserve processes.

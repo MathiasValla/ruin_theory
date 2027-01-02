@@ -69,6 +69,8 @@ nav:
       - V05 · Why dividend payments recur: labs/v05.md
       - V06 · Lifetime dividend amounts: labs/v06.md
       - V07 · Interest at a reflecting barrier: labs/v07.md
+      - I01 · Secondary losses from one event: labs/i01.md
+      - I02 · Persistent by-claims with INAR and BINAR: labs/i02.md
   - Features: features.md
   - References: references.md
   - Validation: validation.md

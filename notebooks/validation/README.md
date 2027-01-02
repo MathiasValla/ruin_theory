@@ -70,3 +70,11 @@ Work through A01–A05, V02, A06–A09. The linked launcher is `python -m ruin_t
 ## Interest, targets and dividends
 
 Work through V01–V07 in order. The launcher is `python -m ruin_theory.lessons dividends`. Download V05 and V06 from V04. V02 is shared with A. Review the boundary convention once and continue to V03. The final session compares three payment conventions on the same simulated histories.
+
+## By-claims and serial dependence
+
+Start `python -m ruin_theory.lessons byclaims` to use both apps. I01 links
+follow-up costs to a parent and reconciles payment years. I02 reconstructs
+one preprint table entry, then studies shared ancestry and pooled ruin.
+The research seminar uses primary sources, diagnostics and open questions.
+The earlier `inar_binar_byclaim_reproduction.ipynb` is a separate API check.

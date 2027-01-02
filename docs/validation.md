@@ -109,3 +109,22 @@ Launch `python -m ruin_theory.lessons dividends` and use
 `node scripts/check_dividends_browser.cjs` with Playwright and Chrome.
 For a standalone check, launch the individual app and pass its code to the script.
 The A and V checks both exercise V02 with different navigation and downloads.
+
+## By-claims and serial dependence
+
+Run `python -m pytest tests/test_byclaim_lessons.py` and the two student
+notebooks. [I01](labs/i01.md) checks payment conservation on each history
+and a covariance of 1.8 using known means. [I02](labs/i02.md) checks
+geometric transients, the effect of the last review and both first and
+second moments under bivariate thinning. Its independent bill-by-bill
+simulation checks the conditional gamma implementation.
+
+With seed 2206, 200,000 histories and ten reviews the estimate at initial
+capital 10 is 0.244045. The 99% Wilson interval is [0.241580, 0.246527].
+The corresponding preprint cell is 0.244 with reported margin 0.00111.
+Neither estimate is exact. See [the source notes](references.md#by-claims-and-discrete-dependence).
+
+With `python -m ruin_theory.lessons byclaims` running, use
+`node scripts/check_byclaims_browser.cjs` with Playwright and Chrome.
+The check covers both modes of I01, three I02 views, responsive layouts,
+navigation, downloads and the absence of grading controls in I02.
