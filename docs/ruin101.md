@@ -277,6 +277,40 @@ D08 restores equal premiums before changing dependence. D09 switches from
 annual totals to individual unit claims. D10 and D11 compare explicit
 boundaries. Track each new account separately.
 
+## Renewal arrivals and alternative risk models
+
+Start the local server with `python -m ruin_theory.lessons arrivals` and
+[open A01](http://127.0.0.1:8850/a01/). Prepare F01, F02, F08 and U05.
+Use **Notebook** for the current session. Each app has two calculation
+cases. Enter three decimal places, then justify the event and your conditioning.
+Four additional practicals are available below the tables. Download A03 and
+A04 from A02, A06 from A05 and A08 from A07.
+
+V02 belongs to the capital targets unit. Complete it between A05 and A06
+using the linked app or the notebook in A05. If you have already passed V02,
+review its boundary convention before A06.
+
+| Lesson | Level | Insurance question |
+|---|---|---|
+| [A01 · Renewal arrivals](labs/a01.md) | M1 | Two insurers expect one bill per year in the long run. After a quiet year, should they set aside the same short-term cash buffer? |
+| [A02 · Phase-type claim sizes](labs/a02.md) | M2 | A repair may require a second operation. Can the insurer change the frequency of follow-up work while holding the mean invoice fixed? |
+| [A03 · Matrix-exponential claims](labs/a03.md) | M2 | A vendor delivers a fitted exponential sum with a negative coefficient. Should the model be rejected? |
+| [A04 · Counting renewals by a deadline](labs/a04.md) | M2 | A claims office budgets for at most four payments over three years. Where does its overflow probability go? |
+| [A05 · Counting processes with ordered arrivals](labs/a05.md) | M2 | Annual totals look identical for two reporting systems. Do the dates reveal which system is in use? |
+| [V02 · Reaching a target before ruin](labs/v02.md) | M2 | An insurer will release capital when its reserve reaches 3. What fraction of the portfolio can get there before a deficit? |
+| [A06 · Ordered arrival times](labs/a06.md) | M2 | A desk stays open only while the reserve remains in a corridor. Can final cash certify that neither barrier was crossed? |
+| [A07 · The dual risk model](labs/a07.md) | M2 | A research firm spends cash continuously and earns random licence fees. How much failure probability sits on a single date? |
+| [A08 · Random intensity in the dual model](labs/a08.md) | PhD | A pool reports its mean gain frequency and the mass of failures at year one. Can these summaries price a longer runway? |
+| [A09 · Capital injections](labs/a09.md) | PhD | After a claim, capital support may arrive in time to restore the annual balance. Did it prevent ruin? |
+
+### Final check
+
+Which history must be retained for the next forecast? Compare the gap age
+in A01, the observed count and conditional dates in A05, the unknown firm rate
+in A08 and the claim phase in A09. In particular distinguish observing a clock
+from observing its current phase. In A06 count a strict exit. In A07 and A08
+exhaustion at zero is the event. In A09 zero survives a claim.
+
 ## Run one lesson separately
 
 Use the individual code instead of `foundations`, for example

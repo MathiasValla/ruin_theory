@@ -85,3 +85,14 @@ The H unit audits the quadrature at zero reserve using the ballot identity, chec
 ## Discrete time and lattice methods
 
 Run `python -m pytest tests/test_lattice_lessons.py`. Compare period-end states with enumeration, nested rounding intervals with an integral, exponential moments with the original probabilities, and continuous monitoring with the ballot formula and explicit inverse dates. D11 also compares rational state polynomials with the inventory and studies near cancellation. Run `node scripts/check_lattice_browser.cjs` with Chrome and Playwright installed while the linked unit is running. Standalone checks take a lesson code as argument.
+
+## Renewal arrivals and alternative risk models
+
+Run `python -m pytest tests/test_arrival_lessons.py`. Independent checks
+include a first-step integral for V02, a gamma series for dual exits and a
+killed continuous-time walk for A09. In A06 the endpoint test is inclusive.
+The notebooks include reproducible simulations, truncation diagnostics
+and boundary counterexamples. Run `python scripts/check_validation_notebooks.py`
+for the code cells. For the interactive tests launch `python -m ruin_theory.lessons arrivals`
+and use `node scripts/check_arrivals_browser.cjs` with Playwright and Chrome.
+For a standalone check, launch the individual app and pass its code to the script.

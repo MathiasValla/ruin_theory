@@ -24,6 +24,8 @@ Start [Finite-time ruin and its consequences](docs/ruin101.md#finite-time-ruin-a
 
 Start [Discrete time and lattice methods](docs/ruin101.md#discrete-time-and-lattice-methods) with `python -m ruin_theory.lessons lattice`. D03, D06 and D11 are notebook practicals available from D02, D05 and D10.
 
+Start [Renewal arrivals and alternative risk models](docs/ruin101.md#renewal-arrivals-and-alternative-risk-models) with `python -m ruin_theory.lessons arrivals`. Use V02 between A05 and A06 for the two-sided exit calculation.
+
 The first release focuses on a reliable computational core:
 
 - Cramer-Lundberg and Sparre-Andersen reserve processes.

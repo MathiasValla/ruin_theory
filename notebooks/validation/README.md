@@ -62,3 +62,7 @@ Run H01–H07 in order or independently. H02–H05 reuse 4,000 histories with se
 ## Discrete time and lattice methods
 
 Run D01–D11 in order. All examples are deterministic. D01–D06 use M1 material, D07–D10 require M2 probability and D11 is a PhD seminar. The notebook-only sessions D03, D06 and D11 are available in D02, D05 and D10.
+
+## Renewal arrivals and alternative risk models
+
+Work through A01–A05, V02, A06–A09. The linked launcher is `python -m ruin_theory.lessons arrivals`. A02, A05 and A07 provide extra notebook downloads. Use an independent kernel for each practical or run the sequence in order. Each account resets the assumptions.

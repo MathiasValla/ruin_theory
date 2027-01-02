@@ -88,6 +88,10 @@ def lesson_header(code):
 def unit_name(code):
     from ._foundations import ULTIMATE
 
+    if code.startswith("A"):
+        return "Alternative models"
+    if code == "V02":
+        return "Capital targets"
     if code.startswith("D"):
         return "Discrete risk"
     if code.startswith("H"):
@@ -113,8 +117,12 @@ def reading_order(code):
 
     from ._lattice_text import LATTICE, COMPANION
 
+    from ._arrival_text import ARRIVALS, PRACTICALS
+
     lessons = (
-        LATTICE
+        ARRIVALS
+        if code in ARRIVALS
+        else LATTICE
         if code in LATTICE
         else HORIZONS
         if code in HORIZONS
@@ -141,8 +149,8 @@ def reading_order(code):
             else ui.span("Start"),
             ui.tags.details(
                 ui.tags.summary(
-                    f"{unit_name(code)} · {index + 1} of {len(codes)}"
-                    + (" apps" if code in ULTIMATE or code in CONTRACTS or code in HORIZONS or code in LATTICE else "")
+                    f"{'Unit A' if code in ARRIVALS else unit_name(code)} · {index + 1} of {len(codes)}"
+                    + (" apps" if code in ULTIMATE or code in CONTRACTS or code in HORIZONS or code in LATTICE or code in ARRIVALS else "")
                 ),
                 ui.div(
                     *(
@@ -155,6 +163,7 @@ def reading_order(code):
                 ),
             ),
             ui.a(f"{COMPANION[code]} ↓", href="#practicals") if code in COMPANION else None,
+            ui.a(" / ".join(PRACTICALS[code]) + " ↓", href="#practicals") if code in PRACTICALS else None,
             link(codes[index + 1], f"{codes[index + 1]} →")
             if index < len(codes) - 1
             else ui.a("U06–07 ↓", href="#practicals")
@@ -165,6 +174,7 @@ def reading_order(code):
             if code == "H06"
             else ui.span("End"),
             class_="unit-links",
+            style="flex-wrap:wrap" if code in ARRIVALS else None,
         ),
         ui.p(lessons[code][1]),
         class_="wrap unit-nav",

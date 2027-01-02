@@ -32,6 +32,7 @@ def numeric_lesson(
     supplement,
     extra=None,
     other=None,
+    books=None,
     plot=None,
     legend_labels=None,
     context=None,
@@ -308,6 +309,15 @@ def numeric_lesson(
         @render.download_button(filename=notebook_path.name)
         def notebook():
             return str(notebook_path)
+
+        def add_book(key, path):
+            @output(id="book_" + key.lower())
+            @render.download_button(filename=path.name)
+            def practical():
+                return str(path)
+
+        for key, path in (books or {}).items():
+            add_book(key, path)
 
         if other is not None:
 

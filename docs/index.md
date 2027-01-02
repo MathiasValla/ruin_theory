@@ -17,6 +17,8 @@ multirisk models, heavy-tail asymptotics, and reproducible validation examples.
 
 [Discrete time and lattice methods](ruin101.md#discrete-time-and-lattice-methods) adds eight interactive lessons and eleven practicals.
 
+[Renewal arrivals and alternative risk models](ruin101.md#renewal-arrivals-and-alternative-risk-models) includes five apps and nine practicals, with V02 available as a separate bridge.
+
 ## Status
 
 - Development status: alpha / research preview.

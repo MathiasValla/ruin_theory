@@ -53,6 +53,16 @@ nav:
       - D09 · Integer claims in continuous time: labs/d09.md
       - D10 · A moving solvency boundary: labs/d10.md
       - D11 · Generalized Appell polynomials: labs/d11.md
+      - A01 · Renewal arrivals: labs/a01.md
+      - A02 · Phase-type claim sizes: labs/a02.md
+      - A03 · Matrix-exponential claims: labs/a03.md
+      - A04 · Counting renewals by a deadline: labs/a04.md
+      - A05 · Counting processes with ordered arrivals: labs/a05.md
+      - V02 · Reaching a target before ruin: labs/v02.md
+      - A06 · Ordered arrival times: labs/a06.md
+      - A07 · The dual risk model: labs/a07.md
+      - A08 · Random intensity in the dual model: labs/a08.md
+      - A09 · Capital injections: labs/a09.md
   - Features: features.md
   - References: references.md
   - Validation: validation.md

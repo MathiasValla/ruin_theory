@@ -315,3 +315,38 @@ Equation numbers below use the versions indicated. The Castañer et al. manuscri
 **D10** · Picard and Lefèvre (1997), Scandinavian Actuarial Journal 1997(1), 58–69, (1.2)–(1.3), §2. Rullière and Loisel, preprint, §2. The two plateau conventions are a separate package comparison.
 
 **D11** · Picard and Lefèvre (1997), Scandinavian Actuarial Journal 1997(1), 58–69, Theorem 2.1, (2.6)–(2.9) and Corollary 3.4. Compare the inventory recursion in Rullière and Loisel, preprint, Theorem 1.
+
+## Renewal arrivals and alternative risk models
+
+Use Asmussen and Albrecher (2010), *Ruin Probabilities*, second edition.
+The handwritten page numbers refer to the author's pagination in Claude
+Lefèvre's course. Page 34 introduces variants. Pages 30–31 discuss conditioning
+in the classical model. The ordered and dual formulas below use separate
+research sources. Equation numbers refer to the indicated manuscripts.
+
+- [Goffard and Lefèvre, Insurance Mathematics and Economics 78 (2018), 44–52](https://doi.org/10.1016/j.insmatheco.2017.11.005), [author version](https://hal.science/hal-01398910v2).
+- [Goffard, Two-sided exit problems in the ordered risk model, 2017 manuscript](https://hal.science/hal-01528204v1).
+
+The budgets, paired clocks and identification counterexample are teaching
+examples. The positive-jump exercise uses a direct first-passage derivation.
+No private course scans are included.
+
+**A01** · Lefèvre, handwritten notes p. 34. Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., VI.1, pp. 151–153. The residual-life comparison follows by conditioning.
+
+**A02** · Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., IX.1 and IX.3, especially Corollary 3.1. The equal-mean family is a teaching example.
+
+**A03** · Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., IX.6, pp. 277 ff. The positivity checks below use explicit scalar densities.
+
+**A04** · Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., IX.2 and IX.4. The paired Poisson check follows by grouping exponential stages.
+
+**A05** · Goffard and Lefèvre (2018), Duality in ruin problems for ordered risk models, HAL 01398910v2, Definition 2.1 and examples in §2. Lefèvre, pp. 30–31, motivates conditioning in the classical model.
+
+**V02** · Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., II.2 p. 24 for the race and XI.3 Theorem 3.2 for the scale ratio. Here zero survives and we use a direct restart argument.
+
+**A06** · Goffard, Two-sided exit problems in the ordered risk model, HAL 01528204v1 (2017), Proposition 3, (8). We use the inclusive terminal indicator and strict exits.
+
+**A07** · Goffard and Lefèvre (2018), Duality in ruin problems for ordered risk models, HAL 01398910v2, Theorem 3.1 (9) and Corollary 3.2 (20).
+
+**A08** · Goffard and Lefèvre (2018), Duality in ruin problems for ordered risk models, HAL 01398910v2, §2 example 3 and Corollary 3.2. The identification exercise is an independent extension.
+
+**A09** · Asmussen and Albrecher (2010), Ruin Probabilities, 2nd ed., II.2 Proposition 2.1 for the embedded walk and VI.2 for signed jumps. Lefèvre p. 34 motivates the renewal extension. The finite race is derived here.
